@@ -15,8 +15,12 @@
 #      is above 6% or its electric burden above 4%) are multiplied by afact before grouping, summed per
 #      municipality, attached to the table above, and divided by households for the percentages
 #
+#   6. the same weighted means and burdens (steps 3-4) per municipality x FPL band, from the same
+#      allocated rows; shared formulas live in summarize_allocated_burden() in R/functions.R
+#
 # Writes:
-#   outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv  one row per municipality
+#   outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv      one row per municipality
+#   outputs/dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv  one row per municipality x FPL band
 #
 # Run from the repo root, after R/01 and R/02: Rscript R/03_municipal_energy_burden.R
 
@@ -29,6 +33,9 @@ output_dir <- paths$OUTPUT_DIR
 run_date <- format(Sys.Date(), "%d-%m-%Y")
 
 expected_municipalities <- 43
+
+# LEAD's FPL band labels, lowest to highest income
+fpl_levels <- c("0-100%", "100-150%", "150-200%", "200-400%", "400%+")
 
 # ---- Inputs -------------------------------------------------------------------------------
 
@@ -91,24 +98,18 @@ assert_that(
 
 municipal <- tract_fpl_municipal %>%
   group_by(municipality_geoid, municipality_name, municipality_type, crosses_county_line) %>%
-  summarize(
-    mean_electric_cost = weighted.mean(mean_electric_cost, alloc_electric_units, na.rm = TRUE),
-    mean_gas_cost = weighted.mean(mean_gas_cost, alloc_gas_units, na.rm = TRUE),
-    mean_other_fuel_cost = weighted.mean(mean_other_fuel_cost, alloc_other_fuel_units, na.rm = TRUE),
-    mean_income = weighted.mean(mean_income, alloc_income_units, na.rm = TRUE),
-    households = sum(alloc_households),
-    n_tracts = n_distinct(tract_geoid)
-  ) %>%
-  ungroup() %>%
-  mutate(
-    mean_utility_cost =
-      case_when(is.na(mean_electric_cost) ~ 0, TRUE ~ mean_electric_cost) +
-      case_when(is.na(mean_gas_cost) ~ 0, TRUE ~ mean_gas_cost) +
-      case_when(is.na(mean_other_fuel_cost) ~ 0, TRUE ~ mean_other_fuel_cost),
-    energy_burden_pct = 100 * mean_utility_cost / mean_income,
-    electric_burden_pct = 100 * mean_electric_cost / mean_income
-  ) %>%
+  summarize_allocated_burden() %>%
   arrange(desc(energy_burden_pct))
+
+# ---- Municipality x FPL weighted means ----------------------------------------------------
+
+# Same allocated rows and formulas, grouped by municipality and FPL band
+municipal_fpl <- tract_fpl_municipal %>%
+  mutate(fpl = factor(fpl, levels = fpl_levels)) %>%
+  group_by(municipality_geoid, municipality_name, municipality_type, crosses_county_line, fpl) %>%
+  summarize_allocated_burden() %>%
+  # Municipalities in the municipal table's order (highest energy burden first), bands low to high
+  arrange(match(municipality_geoid, municipal$municipality_geoid), fpl)
 
 # ---- Municipal unaffordable households ----------------------------------------------------
 
@@ -224,6 +225,87 @@ assert_that(
   "whole-tract municipalities match their tracts' figures computed directly from R/02"
 )
 
+# ---- Municipality x FPL checks -------------------------------------------------------------
+
+assert_that(
+  nrow(municipal_fpl) == expected_municipalities * length(fpl_levels) &&
+    all(table(municipal_fpl$municipality_geoid) == length(fpl_levels)),
+  paste("every municipality has all", length(fpl_levels), "FPL bands; found", nrow(municipal_fpl), "rows")
+)
+assert_that(
+  !anyNA(select(municipal_fpl, starts_with("mean_"), ends_with("_pct"))),
+  "every municipality x FPL group has every mean and burden"
+)
+
+# Conservation by band: households in each band are the same before and after allocation
+band_gap <- municipal_fpl %>%
+  group_by(fpl) %>%
+  summarize(municipal_households = sum(households)) %>%
+  ungroup() %>%
+  inner_join(
+    tract_fpl %>%
+      mutate(fpl = factor(fpl, levels = fpl_levels)) %>%
+      group_by(fpl) %>%
+      summarize(tract_households = sum(housing_units)) %>%
+      ungroup(),
+    by = "fpl"
+  )
+assert_that(
+  nrow(band_gap) == length(fpl_levels) &&
+    max(abs(band_gap$municipal_households - band_gap$tract_households)) < 1e-6,
+  "each FPL band's households are conserved across municipalities"
+)
+
+# Roll-up: recombining a municipality's bands with valid-unit weights reproduces its municipal row
+band_total <- function(mean_value, units) sum(case_when(units > 0 ~ mean_value * units, TRUE ~ 0))
+
+rollup <- municipal_fpl %>%
+  group_by(municipality_geoid) %>%
+  summarize(
+    rollup_income = band_total(mean_income, income_units) / sum(income_units),
+    rollup_electric = band_total(mean_electric_cost, electric_units) / sum(electric_units),
+    rollup_gas = band_total(mean_gas_cost, gas_units) / sum(gas_units),
+    rollup_other_fuel = band_total(mean_other_fuel_cost, other_fuel_units) / sum(other_fuel_units),
+    rollup_households = sum(households)
+  ) %>%
+  ungroup() %>%
+  mutate(
+    rollup_energy_burden = 100 * (rollup_electric + rollup_gas + rollup_other_fuel) / rollup_income,
+    rollup_electric_burden = 100 * rollup_electric / rollup_income
+  ) %>%
+  inner_join(municipal, by = "municipality_geoid")
+
+rollup_gap <- with(rollup, max(
+  abs(rollup_income - mean_income) / mean_income,
+  abs(rollup_electric - mean_electric_cost) / mean_electric_cost,
+  abs(rollup_gas - mean_gas_cost) / mean_gas_cost,
+  abs(rollup_other_fuel - mean_other_fuel_cost) / mean_other_fuel_cost,
+  abs(rollup_households - households) / households,
+  abs(rollup_energy_burden - energy_burden_pct),
+  abs(rollup_electric_burden - electric_burden_pct)
+))
+assert_that(
+  nrow(rollup) == expected_municipalities && rollup_gap < 1e-9,
+  paste("municipality x FPL rows roll up to the municipal table; max gap", rollup_gap)
+)
+
+# Whole-tract consistency: a single-tract municipality's bands are exactly its tract's R/02 rows
+single_tract <- municipal_fpl %>%
+  filter(n_tracts == 1, municipality_geoid %in% whole_tract_municipalities$municipality_geoid) %>%
+  inner_join(
+    tract_fpl_municipal %>% select(municipality_geoid, fpl, tract_energy = energy_burden_pct,
+                                   tract_electric = electric_burden_pct, tract_households = housing_units) %>%
+      mutate(fpl = factor(fpl, levels = fpl_levels)),
+    by = c("municipality_geoid", "fpl")
+  )
+assert_that(
+  nrow(single_tract) > 0 &&
+    max(abs(single_tract$energy_burden_pct - single_tract$tract_energy),
+        abs(single_tract$electric_burden_pct - single_tract$tract_electric),
+        abs(single_tract$households - single_tract$tract_households)) < 1e-9,
+  "single-tract municipalities' bands equal their tract's R/02 rows"
+)
+
 # ---- Write output -------------------------------------------------------------------------
 
 municipal_out <- municipal %>%
@@ -238,6 +320,17 @@ municipal_out <- municipal %>%
   )
 
 write_output(municipal_out, output_dir, paste0(run_date, "-wayne-municipal-energy-burden.csv"))
+
+municipal_fpl_out <- municipal_fpl %>%
+  select(
+    municipality_geoid, municipality_name, municipality_type, crosses_county_line, fpl,
+    energy_burden_pct, electric_burden_pct,
+    households, mean_income,
+    mean_utility_cost, mean_electric_cost, mean_gas_cost, mean_other_fuel_cost,
+    n_tracts
+  )
+
+write_output(municipal_fpl_out, output_dir, paste0(run_date, "-wayne-municipal-fpl-energy-burden.csv"))
 
 # ---- Summary ------------------------------------------------------------------------------
 
@@ -283,3 +376,24 @@ municipal_out %>%
     pct_unaffordable_electric = round(pct_unaffordable_electric, 1)
   ) %>%
   print(n = Inf, width = Inf)
+
+cat("\nMunicipality x FPL groups:", nrow(municipal_fpl_out), "; max roll-up gap to municipal table:", signif(rollup_gap, 3), "\n")
+cat("Smallest groups by households:\n")
+municipal_fpl_out %>%
+  arrange(households) %>%
+  head(8) %>%
+  transmute(municipality_name, fpl, households = round(households, 1), energy_burden_pct = round(energy_burden_pct, 2)) %>%
+  print(width = Inf)
+
+cat("Detroit by FPL band:\n")
+municipal_fpl_out %>%
+  filter(municipality_name == "Detroit city") %>%
+  transmute(
+    fpl,
+    energy_burden_pct = round(energy_burden_pct, 2),
+    electric_burden_pct = round(electric_burden_pct, 2),
+    households = round(households),
+    mean_income = round(mean_income),
+    mean_utility_cost = round(mean_utility_cost)
+  ) %>%
+  print(width = Inf)

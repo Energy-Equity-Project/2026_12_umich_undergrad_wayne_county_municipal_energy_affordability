@@ -9,6 +9,7 @@ Prepared by the Energy Equity Project (EEP) for a University of Michigan student
 | `dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | One row per census tract × municipality, with the share of the tract's housing units in that municipality |
 | `dd-mm-yyyy-wayne-municipalities.csv` | One row per municipality: Wayne County's 34 cities and 9 townships |
 | `dd-mm-yyyy-wayne-municipalities.gpkg` | Municipal boundary polygons (GeoPackage, NAD83) |
+| `dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv` | One row per municipality × federal poverty level band: energy and electric burden, households, income and utility costs by fuel |
 | `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | One row per census tract × federal poverty level band: energy costs, income, energy burden and electric burden |
 | `dd-mm-yyyy-wayne-municipal-energy-burden.csv` | One row per municipality: energy and electric burden, utility costs by fuel, income and households |
 
@@ -83,6 +84,33 @@ Rockwood, Grosse Pointe Shores) are each covered by a single census tract.
 The unaffordable household counts assume every household in a tract × income band has that band's average
 burden. A band above the threshold counts all of its households, and a band below it counts none. The counts are
 then shared out to municipalities the same way as `households`.
+
+### `dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv`
+
+One row per municipality × household income band (as % of the federal poverty level, FPL): 43 municipalities × 5
+bands = 215 rows. Municipalities appear in the same order as the municipal table, highest overall energy burden first,
+and bands run from lowest to highest income.
+
+| Column | Type | Description | Units |
+|---|---|---|---|
+| `municipality_geoid` | text | 2020 county subdivision GEOID | — |
+| `municipality_name` | text | Municipality name | — |
+| `municipality_type` | text | `city`, `charter township` or `township` | — |
+| `crosses_county_line` | logical | TRUE if the municipality extends beyond Wayne County (figures cover the Wayne portion) | — |
+| `fpl` | text | Household income band: `0-100%`, `100-150%`, `150-200%`, `200-400%` or `400%+` of FPL | — |
+| `energy_burden_pct` | decimal | Weighted mean energy burden: `100 × mean_utility_cost / mean_income` | % of income |
+| `electric_burden_pct` | decimal | Weighted mean electric burden: `100 × mean_electric_cost / mean_income` | % of income |
+| `households` | decimal | Estimated number of households in the band | households |
+| `mean_income` | decimal | Mean household income | $/year |
+| `mean_utility_cost` | decimal | Mean household utility (total energy) cost: electric + gas + other fuel | $/year |
+| `mean_electric_cost` | decimal | Mean household electricity cost | $/year |
+| `mean_gas_cost` | decimal | Mean household gas cost | $/year |
+| `mean_other_fuel_cost` | decimal | Mean household other-fuel cost (fuel oil, propane, wood, etc.) | $/year |
+| `n_tracts` | integer | Census tracts contributing | tracts |
+
+Figures are built the same way as the municipal table, separately for each income band. Eight bands have fewer than
+50 households, mostly the 0–200% FPL bands of Grosse Pointe Shores, Northville city, Rockwood, Gibraltar and Grosse
+Pointe. Treat their figures with caution.
 
 ### `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv`
 

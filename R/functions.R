@@ -65,6 +65,36 @@ latest_output_file <- function(output_dir, suffix, made_by) {
   files[which.max(file.mtime(files))]
 }
 
+# Weighted mean costs, income and burdens for grouped, crosswalk-allocated tract x FPL rows.
+# Each mean is weighted by its own allocated valid units (already multiplied by afact); the
+# allocated valid-unit totals are returned too, for roll-up checks. Used for both the municipal
+# and the municipality x FPL tables, so they share one set of formulas.
+summarize_allocated_burden <- function(grouped_rows) {
+  grouped_rows %>%
+    summarize(
+      mean_electric_cost = weighted.mean(mean_electric_cost, alloc_electric_units, na.rm = TRUE),
+      mean_gas_cost = weighted.mean(mean_gas_cost, alloc_gas_units, na.rm = TRUE),
+      mean_other_fuel_cost = weighted.mean(mean_other_fuel_cost, alloc_other_fuel_units, na.rm = TRUE),
+      mean_income = weighted.mean(mean_income, alloc_income_units, na.rm = TRUE),
+      households = sum(alloc_households),
+      n_tracts = n_distinct(tract_geoid),
+      income_units = sum(alloc_income_units),
+      electric_units = sum(alloc_electric_units),
+      gas_units = sum(alloc_gas_units),
+      other_fuel_units = sum(alloc_other_fuel_units)
+    ) %>%
+    ungroup() %>%
+    mutate(
+      # A fuel with no valid units has no mean and adds 0 to the total
+      mean_utility_cost =
+        case_when(is.na(mean_electric_cost) ~ 0, TRUE ~ mean_electric_cost) +
+        case_when(is.na(mean_gas_cost) ~ 0, TRUE ~ mean_gas_cost) +
+        case_when(is.na(mean_other_fuel_cost) ~ 0, TRUE ~ mean_other_fuel_cost),
+      energy_burden_pct = 100 * mean_utility_cost / mean_income,
+      electric_burden_pct = 100 * mean_electric_cost / mean_income
+    )
+}
+
 # Write a CSV the way every deliverable in this repo is written
 write_output <- function(df, output_dir, file_name) {
   write.csv(

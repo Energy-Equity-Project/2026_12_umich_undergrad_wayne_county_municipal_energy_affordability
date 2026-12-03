@@ -241,7 +241,41 @@ Checks for these columns:
 - The unaffordable counts inherit the all-or-nothing group assumption from §2.1. A municipality's share can move
   noticeably if a large group sits just above or below a threshold.
 
-### 2.3 Still to do
+### 2.3 Municipality × FPL band (`R/03_municipal_energy_burden.R`)
+
+The same allocated rows as §2.2 are grouped by municipality × FPL band instead of by municipality. These are R/02's
+tract × FPL rows joined to the crosswalk, with every unit count multiplied by `afact` before grouping. Each group gets the
+§2.2 formulas: weighted mean electric, gas and other-fuel cost and income, each weighted by its own allocated valid
+units; households; total utility cost; energy burden; and electric burden. Both tables call one helper,
+`summarize_allocated_burden()` in `R/functions.R`, so their formulas cannot drift apart. Moving the municipal table
+onto the helper left its CSV byte-identical.
+
+All 215 groups (43 municipalities × 5 bands) exist, and none has zero valid units for any measure. The one tract group
+with no gas data (Detroit, 200–400%) is absorbed by the rest of Detroit's band.
+
+**Checks** (the script stops on failure):
+- 215 rows, all 5 bands for every municipality, and no NA means or burdens.
+- Each band's households are conserved across municipalities.
+- Recombining a municipality's bands with valid-unit weights reproduces its §2.2 row (largest gap 9e-15).
+- A single-tract municipality's bands equal its tract's R/02 rows.
+- Detroit 0–100%, recomputed by hand, matches: 65,667 households, mean income $9,777, utility cost $2,941, energy burden
+  30.1%, electric burden 17.9%.
+
+**Caveat: small groups.** 8 groups have fewer than 50 households and 17 have fewer than 100, so their averages rest on
+few modelled households. The groups under 50:
+
+| Municipality | FPL band | Households |
+|---|---|---|
+| Grosse Pointe Shores | 100-150% | 18.7 |
+| Grosse Pointe Shores | 0-100% | 22.2 |
+| Northville city | 100-150% | 27.2 |
+| Grosse Pointe Shores | 150-200% | 29.6 |
+| Rockwood | 100-150% | 41.6 |
+| Northville city | 150-200% | 44.1 |
+| Gibraltar | 100-150% | 46.1 |
+| Grosse Pointe | 100-150% | 48.3 |
+
+### 2.4 Still to do
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
 - Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.
