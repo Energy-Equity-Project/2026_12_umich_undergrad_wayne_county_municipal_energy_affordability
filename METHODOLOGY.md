@@ -82,9 +82,62 @@ and Grosse Pointe Shores extend past the county line.
 
 ## 2. Energy burden and cost metrics
 
-To be written. Open questions:
+### 2.1 Tract × FPL band (`R/02_tract_fpl_energy_burden.R`)
+
+**Which tracts.** Wayne County's tracts are found by name, not by a hard-coded FIPS range. The script filters
+the Census cartographic boundary tract file (`cb_2022_us_tract_500k`) to `STATE_NAME == "Michigan"` and
+`NAMELSADCO == "Wayne County"`, which gives 625 tracts with one county code, 26163
+(`get_county_tract_geoids()` in `R/functions.R`; `R/01` uses the same lookup). LEAD stores `fip` as a number,
+so cohorts are selected with `fip %in% as.numeric(GEOID)`. 583 tracts have LEAD data. The other 42 are all
+special land-use (98xx) or water (99xx) tracts.
+
+**Grouping.** The LEAD 2022 FPL cohort file has one row per tract × FPL band × tenure × building age ×
+building type × heating fuel. Rows are grouped by tract × FPL band (`0-100%`, `100-150%`, `150-200%`, `200-400%`,
+`400%+`), which gives 2,910 groups. Five tract × band combinations have no cohorts.
+
+**Per group:**
+
+| Measure | Formula |
+|---|---|
+| `mean_electric_cost` | `weighted.mean(avg_electricity_cost, elep_valid_units)` |
+| `mean_gas_cost` | `weighted.mean(avg_gas_cost, gasp_valid_units)` |
+| `mean_other_fuel_cost` | `weighted.mean(avg_other_fuel_cost, fulp_valid_units)` |
+| `mean_income` | `weighted.mean(avg_income, hincp_valid_units)` |
+| `housing_units` | `sum(units)` |
+
+Then, after `ungroup()`:
+
+$$\text{total energy cost} = \text{electric} + \text{gas} + \text{other fuel}$$
+$$\text{energy burden (\%)} = 100 \times \frac{\text{total energy cost}}{\text{mean income}} \qquad \text{electric burden (\%)} = 100 \times \frac{\text{mean electric cost}}{\text{mean income}}$$
+
+Because each cohort's `avg_*` is its `x_units / valid_units`, each weighted mean equals LEAD's ratio of sums
+(`Σ x_units / Σ valid_units`). The script checks this, and the largest gap is 6e-11. The valid-unit totals
+(`income_units`, `electric_units`, `gas_units`, `other_fuel_units`) are kept so the municipal step can rebuild the sums.
+
+**Missing fuel.** A fuel with zero valid units in a group has no mean. It is left NA and adds 0 to total
+energy cost, as in LEAD's shared tract rollup. In Wayne this affects one group: the gas mean of tract 26163524500,
+200-400% band, a 2.4-unit group. Burdens are left NA when mean income is at or below 1e-9, the same floor as the
+shared rollup. That never happens in Wayne: the lowest group income is $1,836.
+
+**Checks** (the script stops on failure):
+- 625 Census tracts, 583 LEAD tracts and 2,910 groups.
+- Every tract without LEAD data is 98xx/99xx, and every LEAD tract is in `R/01`'s crosswalk.
+- A mean is NA exactly where its valid units are zero. Every group has an energy and an electric burden.
+- The weighted means match the ratios of sums to within 1e-6.
+- Rolling the groups back up to tract reproduces `avg_energy_burden` in `census_tract-lead-2022-energy-burden.parquet`
+  to within 1e-9 (largest gap 1.3e-16). Housing units also match its `total_households`.
+
+**Caveats:**
+- These are modelled figures (ACS 2018–2022 microdata calibrated to utility data), not metered bills.
+- A group's burden is average cost over average income, not the average of household burdens. Within a band,
+  households above and below the average are not distinguished.
+- Some groups are very small (the smallest is 2.4 housing units, the 5th percentile 31). Their averages rest on few
+  modelled households.
+
+### 2.2 Municipal summaries (to do)
+Open questions:
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
-- How to count households above 6% energy burden and 4% electric burden. Which LEAD cohort grouping to use,
-  and the cohort-average assumption it brings (see VA PUR-2026-00044 METHODOLOGY § 15).
+- How to count households above 6% energy burden and 4% electric burden from tract × FPL groups, and the
+  group-average assumption it brings (see VA PUR-2026-00044 METHODOLOGY § 15).
 - Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.

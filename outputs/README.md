@@ -9,6 +9,7 @@ Prepared by the Energy Equity Project (EEP) for a University of Michigan student
 | `dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | One row per census tract × municipality, with the share of the tract's housing units in that municipality |
 | `dd-mm-yyyy-wayne-municipalities.csv` | One row per municipality: Wayne County's 34 cities and 9 townships |
 | `dd-mm-yyyy-wayne-municipalities.gpkg` | Municipal boundary polygons (GeoPackage, NAD83) |
+| `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | One row per census tract × federal poverty level band: energy costs, income, energy burden and electric burden |
 | [municipal energy affordability table] | To come |
 
 ## Data dictionary
@@ -48,6 +49,31 @@ One polygon per municipality (43), with `municipality_geoid`, `municipality_name
 polygons are 2020 Census places and cover the whole city, including any part outside Wayne County. Township
 polygons are 2020 Census county subdivisions.
 
+### `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv`
+
+One row per 2020 census tract × household income band (as % of the federal poverty level, FPL). Wayne County
+has 583 tracts with DOE LEAD data; a few tracts lack one band.
+
+| Column | Type | Description | Units |
+|---|---|---|---|
+| `tract_geoid` | text | 2020 census tract GEOID | — |
+| `fpl` | text | Household income band: `0-100%`, `100-150%`, `150-200%`, `200-400%` or `400%+` of FPL | — |
+| `housing_units` | decimal | Estimated occupied housing units (households) in the band | housing units |
+| `income_units` | decimal | Housing units with valid income data (the weight for `mean_income`) | housing units |
+| `electric_units` | decimal | Housing units with valid electricity cost data | housing units |
+| `gas_units` | decimal | Housing units with valid gas cost data | housing units |
+| `other_fuel_units` | decimal | Housing units with valid other-fuel cost data | housing units |
+| `mean_income` | decimal | Mean household income | $/year |
+| `mean_electric_cost` | decimal | Mean electricity cost per household | $/year |
+| `mean_gas_cost` | decimal | Mean gas cost per household; blank where no household in the band has gas data | $/year |
+| `mean_other_fuel_cost` | decimal | Mean other-fuel cost (fuel oil, propane, wood, etc.) per household | $/year |
+| `total_energy_cost` | decimal | `mean_electric_cost + mean_gas_cost + mean_other_fuel_cost`; a blank fuel counts as 0 | $/year |
+| `energy_burden_pct` | decimal | `100 × total_energy_cost / mean_income` | % of income |
+| `electric_burden_pct` | decimal | `100 × mean_electric_cost / mean_income` | % of income |
+
+Each mean is weighted by the housing units with valid data for that measure. Burdens are the band's average
+cost divided by its average income, not the average of individual households' burdens.
+
 ## Sources
 
 - U.S. Department of Energy, Low-Income Energy Affordability Data (LEAD) Tool, 2022 (ACS 2018–2022), https://www.energy.gov/scep/low-income-energy-affordability-data-lead-tool
@@ -62,6 +88,7 @@ polygons are 2020 Census county subdivisions.
   In Wayne County almost every tract lies wholly in one municipality (one tract is shared by Detroit and Hamtramck).
 - Northville city and Grosse Pointe Shores extend into Oakland and Macomb counties. Figures cover the Wayne County
   portion only.
+- Energy costs and incomes are DOE LEAD 2022 modelled estimates (ACS 2018–2022), not metered utility bills.
 - Northville and Plymouth are each the name of both a city and a township. Use `municipality_name` or
   `municipality_geoid` to tell them apart.
 

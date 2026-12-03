@@ -38,14 +38,20 @@ Metrics requested, per municipality:
 Census tracts are linked to Wayne County's 43 municipalities (34 cities and 9 townships, keyed by 2020
 county subdivision) with Geocorr 2022 weights: the share of each tract's 2020 housing units in each
 municipality. Tract values will be allocated with these weights and rates recomputed from the allocated sums.
-See `METHODOLOGY.md` §1. The burden and cost metrics (§2) are not yet specified.
+See `METHODOLOGY.md` §1.
+
+Energy costs, income and burdens are first computed per tract × FPL band from the DOE LEAD cohorts: weighted
+means by valid units, then energy burden = 100 × (electric + gas + other fuel cost) / income and electric burden =
+100 × electric cost / income (`METHODOLOGY.md` §2.1). Municipal summaries (§2.2) are not yet specified.
 
 ## How to rebuild
 
 1. Copy `.Renviron.example` to `.Renviron`, fill in the paths, and open `2026_12_umich_undergrad_wayne_county_municipal_energy_affordability.Rproj`.
 2. Run `Rscript R/01_tract_municipality_crosswalk.R` from the repo root. It writes the crosswalk, the municipalities
    table and the municipalities GeoPackage to `outputs/`, and two diagnostics to `temp/`.
-3. `R/02_municipal_energy_burden.R` is a placeholder until the methodology is written.
+3. Run `Rscript R/02_tract_fpl_energy_burden.R`. It writes the tract × FPL energy burden table to `outputs/`
+   and needs R/01's crosswalk there.
+4. `R/03_municipal_energy_burden.R` is a placeholder until the municipal methodology is written.
 
 ## Files created
 
@@ -54,6 +60,7 @@ See `METHODOLOGY.md` §1. The burden and cost metrics (§2) are not yet specifie
 | `outputs/dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | `R/01` | One row per tract × municipality, with housing-unit weights |
 | `outputs/dd-mm-yyyy-wayne-municipalities.csv` | `R/01` | One row per municipality (43) |
 | `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
+| `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden |
 | `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
 | `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |
 

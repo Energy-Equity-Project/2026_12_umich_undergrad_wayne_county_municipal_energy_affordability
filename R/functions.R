@@ -24,6 +24,23 @@ assert_that <- function(condition, message) {
   invisible(TRUE)
 }
 
+# Find a county's 2020 census tract GEOIDs by name in the Census cartographic boundary tract
+# file (cb_2022_us_tract_500k), so no FIPS code or range is hard-coded. The file omits a few
+# water-only tracts, which hold no households. Returns 11-character GEOIDs as text.
+get_county_tract_geoids <- function(tract_shp_file, state_name, county_name) {
+  county_tracts <- sf::st_read(tract_shp_file, quiet = TRUE) %>%
+    sf::st_drop_geometry() %>%
+    filter(STATE_NAME == state_name, NAMELSADCO == county_name)
+
+  county_fips <- unique(paste0(county_tracts$STATEFP, county_tracts$COUNTYFP))
+  assert_that(
+    length(county_fips) == 1,
+    paste0("'", county_name, ", ", state_name, "' matches exactly one county; found ", length(county_fips))
+  )
+
+  sort(county_tracts$GEOID)
+}
+
 # Geocorr 2022 CSVs carry a second header row of labels; drop it and keep codes as text.
 # Reads the tract x place x county subdivision file and builds the 11-character tract GEOID
 # (tract is written "1234.56"), the 7-character place GEOID and the 10-character county subdivision GEOID.

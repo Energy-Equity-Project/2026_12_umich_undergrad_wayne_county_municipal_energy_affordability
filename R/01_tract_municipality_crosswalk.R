@@ -36,7 +36,10 @@ output_dir <- paths$OUTPUT_DIR
 temp_dir <- "temp"
 run_date <- format(Sys.Date(), "%d-%m-%Y")
 
-wayne_fips <- "26163"
+# Wayne County's 2020 tracts, looked up by name in the Census tract file; the county FIPS
+# code used below comes from those GEOIDs (state + county = first 5 characters)
+wayne_tract_geoids <- get_county_tract_geoids(paths$TRACT_SHP_FILE, "Michigan", "Wayne County")
+wayne_fips <- unique(str_sub(wayne_tract_geoids, 1, 5))
 
 # Wayne County's 43 municipalities (Census full names). Every one must come through.
 wayne_cities <- c(
@@ -188,8 +191,12 @@ assert_that(
 
 # ---- Coverage against DOE LEAD 2022 tracts ------------------------------------------------
 
+# LEAD stores fip as a double, so match on the numeric GEOIDs; build the vector outside the
+# arrow call, which can't cast inside %in%
+wayne_fip <- as.numeric(wayne_tract_geoids)
+
 lead_wayne <- arrow::open_dataset(paths$LEAD_ROLLUP_FILE) %>%
-  filter(fip >= 26163000000, fip < 26164000000) %>%
+  filter(fip %in% wayne_fip) %>%
   select(fip, total_households) %>%
   collect() %>%
   mutate(tract_geoid = sprintf("%011.0f", fip))   # fip is a double; restore leading zeros
@@ -275,7 +282,7 @@ assert_that(nrow(municipalities_sf) == 43, "the boundary layer has all 43 munici
 # ---- Visual check map ---------------------------------------------------------------------
 
 wayne_tracts_sf <- st_read(paths$TRACT_SHP_FILE, quiet = TRUE) %>%
-  filter(STATEFP == "26", COUNTYFP == "163") %>%
+  filter(GEOID %in% wayne_tract_geoids) %>%
   st_transform(st_crs(municipalities_sf))
 
 check_map <- ggplot() +
