@@ -25,17 +25,18 @@ assert_that <- function(condition, message) {
 }
 
 # Geocorr 2022 CSVs carry a second header row of labels; drop it and keep codes as text.
-# Builds the 11-character tract GEOID (tract is written "1234.56") and the 7-character place GEOID.
-read_geocorr_tract_place <- function(file) {
+# Reads the tract x place x county subdivision file and builds the 11-character tract GEOID
+# (tract is written "1234.56"), the 7-character place GEOID and the 10-character county subdivision GEOID.
+read_geocorr_tract_place_cousub <- function(file) {
   read.csv(file, colClasses = "character") %>%
     slice(-1) %>%
     mutate(
       hus20 = as.numeric(hus20),
-      afact_geocorr = as.numeric(afact),
       tract_geoid = paste0(county, str_pad(str_remove(tract, "\\."), 6, pad = "0")),
-      place_geoid = paste0(state, place)
+      place_geoid = paste0(state, place),
+      cousub_geoid = paste0(county, cousub23)
     ) %>%
-    select(county, tract_geoid, place, place_geoid, place_label = PlaceName, hus20, afact_geocorr)
+    select(county, tract_geoid, place, place_geoid, cousub_geoid, hus20)
 }
 
 # Write a CSV the way every deliverable in this repo is written

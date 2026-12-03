@@ -1,12 +1,15 @@
 # Copy to .Renviron (gitignored) and fill in the paths, then restart R.
 # Relative paths resolve from the repo root, where R must be started.
 
-# Geocorr 2022 Michigan 2020 tract -> 2020 place crosswalk, housing-unit weighted
-# (Data/us_census/geo/crosswalks/geocorr2022_mi_tract20_place20_hus20.csv)
-GEOCORR_TRACT_PLACE_FILE=
+# Geocorr 2022 Michigan 2020 tract -> place x county subdivision crosswalk, housing-unit weighted
+# (Data/us_census/geo/crosswalks/geocorr2022_mi_tract20_place20_cousub_hus20.csv)
+GEOCORR_TRACT_PLACE_COUSUB_FILE=
 
 # TIGER/Line 2020 Michigan places shapefile (Data/gis/census/tl_2020_26_place/tl_2020_26_place.shp)
 PLACE_SHP_FILE=
+
+# TIGER/Line 2020 Michigan county subdivisions shapefile (Data/gis/census/tl_2020_26_cousub/tl_2020_26_cousub.shp)
+COUSUB_SHP_FILE=
 
 # DOE LEAD 2022 cohort-level national FPL file (Cleaned_Data/doe/lead/census_tract-lead-2022-national.parquet)
 LEAD_NATIONAL_FILE=
