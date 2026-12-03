@@ -1,0 +1,27 @@
+# Copy to .Renviron (gitignored) and fill in the paths, then restart R.
+# Relative paths resolve from the repo root, where R must be started.
+
+# Geocorr 2022 Michigan 2020 tract -> 2020 place crosswalk, housing-unit weighted
+# (Data/us_census/geo/crosswalks/geocorr2022_mi_tract20_place20_hus20.csv)
+GEOCORR_TRACT_PLACE_FILE=
+
+# TIGER/Line 2020 Michigan places shapefile (Data/gis/census/tl_2020_26_place/tl_2020_26_place.shp)
+PLACE_SHP_FILE=
+
+# DOE LEAD 2022 cohort-level national FPL file (Cleaned_Data/doe/lead/census_tract-lead-2022-national.parquet)
+LEAD_NATIONAL_FILE=
+
+# DOE LEAD 2022 FPL tract energy-burden rollup (Cleaned_Data/doe/lead/census_tract-lead-2022-energy-burden.parquet),
+# used for tract coverage checks
+LEAD_ROLLUP_FILE=
+
+# HUD USPS TRACT-ZIP crosswalk (Data/hud/usps_crosswalk/TRACT-ZIP_032026.xlsx), used only for the
+# postal-city comparison written to temp/
+HUD_TRACT_ZIP_FILE=
+
+# Folder the build writes deliverable files to
+OUTPUT_DIR=
+
+# Census cartographic boundary tracts (Data/gis/census/cb_2022_us_tract_500k/cb_2022_us_tract_500k.shp),
+# used only for the visual check map written to temp/
+TRACT_SHP_FILE=
