@@ -11,6 +11,9 @@
 #        mean_utility_cost   = mean electric + mean gas + mean other fuel cost (a missing fuel adds 0)
 #        energy_burden_pct   = 100 * mean_utility_cost / mean_income
 #        electric_burden_pct = 100 * mean_electric_cost / mean_income
+#   5. unaffordable households: R/02's counts (a whole tract x FPL group counts when its energy burden
+#      is above 6% or its electric burden above 4%) are multiplied by afact before grouping, summed per
+#      municipality, attached to the table above, and divided by households for the percentages
 #
 # Writes:
 #   outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv  one row per municipality
@@ -59,7 +62,9 @@ tract_fpl_municipal <- tract_fpl %>%
     alloc_income_units = income_units * afact,
     alloc_electric_units = electric_units * afact,
     alloc_gas_units = gas_units * afact,
-    alloc_other_fuel_units = other_fuel_units * afact
+    alloc_other_fuel_units = other_fuel_units * afact,
+    alloc_unaffordable_energy_households = unaffordable_energy_households * afact,
+    alloc_unaffordable_electric_households = unaffordable_electric_households * afact
   )
 
 # Allocation check: for each tract x FPL group, the shares add back to the group's units
@@ -70,7 +75,9 @@ allocation_gap <- tract_fpl_municipal %>%
     income_gap = abs(sum(alloc_income_units) - first(income_units)),
     electric_gap = abs(sum(alloc_electric_units) - first(electric_units)),
     gas_gap = abs(sum(alloc_gas_units) - first(gas_units)),
-    other_fuel_gap = abs(sum(alloc_other_fuel_units) - first(other_fuel_units))
+    other_fuel_gap = abs(sum(alloc_other_fuel_units) - first(other_fuel_units)),
+    unaffordable_energy_gap = abs(sum(alloc_unaffordable_energy_households) - first(unaffordable_energy_households)),
+    unaffordable_electric_gap = abs(sum(alloc_unaffordable_electric_households) - first(unaffordable_electric_households))
   ) %>%
   ungroup()
 
@@ -102,6 +109,24 @@ municipal <- tract_fpl_municipal %>%
     electric_burden_pct = 100 * mean_electric_cost / mean_income
   ) %>%
   arrange(desc(energy_burden_pct))
+
+# ---- Municipal unaffordable households ----------------------------------------------------
+
+# Sum the allocated counts per municipality, then attach them to the municipal table
+municipal_unaffordable <- tract_fpl_municipal %>%
+  group_by(municipality_geoid) %>%
+  summarize(
+    unaffordable_energy_households = sum(alloc_unaffordable_energy_households),
+    unaffordable_electric_households = sum(alloc_unaffordable_electric_households)
+  ) %>%
+  ungroup()
+
+municipal <- municipal %>%
+  left_join(municipal_unaffordable, by = "municipality_geoid") %>%
+  mutate(
+    pct_unaffordable_energy = 100 * unaffordable_energy_households / households,
+    pct_unaffordable_electric = 100 * unaffordable_electric_households / households
+  )
 
 # ---- Checks -------------------------------------------------------------------------------
 
@@ -149,6 +174,26 @@ assert_that(
   "municipal households sum to R/02's county total"
 )
 
+# Unaffordable counts: present for every municipality, never more than its households
+assert_that(
+  !anyNA(select(municipal, starts_with("unaffordable_"), starts_with("pct_unaffordable_"))),
+  "every municipality has unaffordable counts and percentages"
+)
+assert_that(
+  all(municipal$unaffordable_energy_households >= 0 & municipal$unaffordable_energy_households <= municipal$households + 1e-9) &&
+    all(municipal$unaffordable_electric_households >= 0 & municipal$unaffordable_electric_households <= municipal$households + 1e-9),
+  "unaffordable counts lie between 0 and the municipality's households"
+)
+
+# Conservation: county unaffordable totals are the same before and after allocation
+unaffordable_gap <- max(
+  abs(sum(municipal$unaffordable_energy_households) - sum(tract_fpl$unaffordable_energy_households)) /
+    sum(tract_fpl$unaffordable_energy_households),
+  abs(sum(municipal$unaffordable_electric_households) - sum(tract_fpl$unaffordable_electric_households)) /
+    sum(tract_fpl$unaffordable_electric_households)
+)
+assert_that(unaffordable_gap < 1e-9, paste("county unaffordable totals are conserved; max relative gap", unaffordable_gap))
+
 # Consistency: a municipality made only of whole tracts (afact = 1) must equal the same weighted
 # means taken straight from R/02's rows for its tracts, without any allocation
 whole_tract_municipalities <- tract_fpl_municipal %>%
@@ -157,7 +202,9 @@ whole_tract_municipalities <- tract_fpl_municipal %>%
   summarize(
     direct_income = weighted.mean(mean_income, income_units, na.rm = TRUE),
     direct_electric = weighted.mean(mean_electric_cost, electric_units, na.rm = TRUE),
-    direct_households = sum(housing_units)
+    direct_households = sum(housing_units),
+    direct_unaffordable_energy = sum(unaffordable_energy_households),
+    direct_unaffordable_electric = sum(unaffordable_electric_households)
   ) %>%
   ungroup() %>%
   inner_join(municipal, by = "municipality_geoid")
@@ -170,7 +217,9 @@ assert_that(
   max(
     abs(whole_tract_municipalities$direct_income - whole_tract_municipalities$mean_income),
     abs(whole_tract_municipalities$direct_electric - whole_tract_municipalities$mean_electric_cost),
-    abs(whole_tract_municipalities$direct_households - whole_tract_municipalities$households)
+    abs(whole_tract_municipalities$direct_households - whole_tract_municipalities$households),
+    abs(whole_tract_municipalities$direct_unaffordable_energy - whole_tract_municipalities$unaffordable_energy_households),
+    abs(whole_tract_municipalities$direct_unaffordable_electric - whole_tract_municipalities$unaffordable_electric_households)
   ) < 1e-6,
   "whole-tract municipalities match their tracts' figures computed directly from R/02"
 )
@@ -182,7 +231,10 @@ municipal_out <- municipal %>%
     municipality_geoid, municipality_name, municipality_type, crosses_county_line,
     energy_burden_pct, electric_burden_pct,
     mean_utility_cost, mean_income, mean_electric_cost, mean_gas_cost, mean_other_fuel_cost,
-    households, n_tracts
+    households,
+    unaffordable_energy_households, pct_unaffordable_energy,
+    unaffordable_electric_households, pct_unaffordable_electric,
+    n_tracts
   )
 
 write_output(municipal_out, output_dir, paste0(run_date, "-wayne-municipal-energy-burden.csv"))
@@ -208,8 +260,14 @@ cat("\nWayne County municipal energy burden\n")
 cat("  Municipalities:             ", nrow(municipal_out), "\n")
 cat("  Households:                 ", round(sum(municipal_out$households)), "\n")
 cat("  Max conservation gap:       ", signif(max(conservation$relative_gap), 3), "\n")
-cat(sprintf("  Wayne County overall:        energy burden %.2f%%, electric burden %.2f%%, utility cost $%.0f, income $%.0f\n\n",
+cat(sprintf("  Wayne County overall:        energy burden %.2f%%, electric burden %.2f%%, utility cost $%.0f, income $%.0f\n",
             county$energy_burden_pct, county$electric_burden_pct, county$mean_utility_cost, county$mean_income))
+cat(sprintf("  Unaffordable energy burden (>6%%):   %.0f households (%.1f%%)\n",
+            sum(municipal_out$unaffordable_energy_households),
+            100 * sum(municipal_out$unaffordable_energy_households) / sum(municipal_out$households)))
+cat(sprintf("  Unaffordable electric burden (>4%%): %.0f households (%.1f%%)\n\n",
+            sum(municipal_out$unaffordable_electric_households),
+            100 * sum(municipal_out$unaffordable_electric_households) / sum(municipal_out$households)))
 
 municipal_out %>%
   transmute(
@@ -218,6 +276,10 @@ municipal_out %>%
     electric_burden_pct = round(electric_burden_pct, 2),
     mean_utility_cost = round(mean_utility_cost),
     mean_income = round(mean_income),
-    households = round(households)
+    households = round(households),
+    unaffordable_energy_households = round(unaffordable_energy_households),
+    pct_unaffordable_energy = round(pct_unaffordable_energy, 1),
+    unaffordable_electric_households = round(unaffordable_electric_households),
+    pct_unaffordable_electric = round(pct_unaffordable_electric, 1)
   ) %>%
   print(n = Inf, width = Inf)

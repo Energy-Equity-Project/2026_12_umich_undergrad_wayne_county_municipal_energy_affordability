@@ -45,7 +45,8 @@ means by valid units, then energy burden = 100 × (electric + gas + other fuel c
 100 × electric cost / income. Assuming every household in a tract × FPL group has the group's burden, a group above
 6% energy burden counts all its households as unaffordable, and likewise for electric burden above 4%
 (`METHODOLOGY.md` §2.1). Municipal figures join those groups to the crosswalk, multiply every unit count by the
-crosswalk weight before grouping, and recompute weighted means and burdens per municipality (§2.2).
+crosswalk weight before grouping, and recompute weighted means and burdens per municipality. The unaffordable
+household counts are shared out and summed the same way, and divided by households for the percentages (§2.2).
 
 ## How to rebuild
 
@@ -65,7 +66,7 @@ crosswalk weight before grouping, and recompute weighted means and burdens per m
 | `outputs/dd-mm-yyyy-wayne-municipalities.csv` | `R/01` | One row per municipality (43) |
 | `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
 | `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
-| `outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv` | `R/03` | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households |
+| `outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv` | `R/03` | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households, and counts and % of households above 6% energy / 4% electric burden |
 | `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
 | `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |
 

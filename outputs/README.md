@@ -67,6 +67,10 @@ One row per municipality (43), sorted from highest to lowest energy burden.
 | `mean_gas_cost` | decimal | Mean household gas cost | $/year |
 | `mean_other_fuel_cost` | decimal | Mean household other-fuel cost (fuel oil, propane, wood, etc.) | $/year |
 | `households` | decimal | Estimated number of households | households |
+| `unaffordable_energy_households` | decimal | Estimated households with an energy burden above 6% | households |
+| `pct_unaffordable_energy` | decimal | `100 × unaffordable_energy_households / households` | % of households |
+| `unaffordable_electric_households` | decimal | Estimated households with an electric burden above 4% | households |
+| `pct_unaffordable_electric` | decimal | `100 × unaffordable_electric_households / households` | % of households |
 | `n_tracts` | integer | Census tracts contributing to the municipality | tracts |
 
 Each tract × income band's households are shared out to municipalities by the share of the tract's 2020 housing
@@ -75,6 +79,10 @@ weighted by the shared-out households with valid data for that measure. The burd
 average cost divided by its average income, not the average of individual households' burdens, so they are
 lower than the burdens low-income households face. Five municipalities (Belleville, Gibraltar, Northville city,
 Rockwood, Grosse Pointe Shores) are each covered by a single census tract.
+
+The unaffordable household counts assume every household in a tract × income band has that band's average
+burden. A band above the threshold counts all of its households, and a band below it counts none. The counts are
+then shared out to municipalities the same way as `households`.
 
 ### `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv`
 

@@ -207,6 +207,30 @@ The municipal figures therefore equal LEAD's own aggregation run on the municipa
 Wayne County overall, computed the same way: energy burden 3.45%, electric burden 1.99%, mean utility cost $2,836,
 mean income $82,303.
 
+**Unaffordable households.** The §2.1 counts carry the whole-group assumption: every household in a tract × FPL group
+has the group's burden, so a group above 6% energy burden (or 4% electric burden) counts all of its households. They
+are allocated exactly like the unit counts above. Before grouping, each joined row gets
+`alloc_unaffordable_energy_households = unaffordable_energy_households × afact`, and the same for electric. A tract's
+`afact` repeats on all its FPL rows, so every band is shared out the same way. Then, per municipality:
+
+| Column | Formula |
+|---|---|
+| `unaffordable_energy_households` | `sum(alloc_unaffordable_energy_households)` |
+| `unaffordable_electric_households` | `sum(alloc_unaffordable_electric_households)` |
+| `pct_unaffordable_energy` | `100 × unaffordable_energy_households / households` |
+| `pct_unaffordable_electric` | `100 × unaffordable_electric_households / households` |
+
+These are summed in a separate table and attached to the municipal table by `municipality_geoid`. `households` is the
+same allocated total, and each count is a subset of it, so the shares lie between 0 and 100%.
+
+Checks for these columns:
+- The allocated counts add back to each tract × FPL group's count.
+- Every municipality has both counts, each between 0 and its households.
+- County totals are unchanged by allocation: 256,379 households (37.2%) above 6% energy burden and 215,054 (31.2%)
+  above 4% electric burden.
+- The 41 whole-tract municipalities equal the plain sum of their tracts' counts.
+- Detroit, recomputed by hand, matches: 158,894 households (63.7%) and 129,335 (51.8%).
+
 **Caveats:**
 - These burdens are a municipality's average cost over its average income, not the average of its households' burdens.
   Because income is spread widely and costs much less so, the municipal average burden is well below the burden
@@ -214,10 +238,10 @@ mean income $82,303.
 - Five municipalities rest on a single tract: Belleville, Gibraltar, Northville city, Rockwood and Grosse Pointe
   Shores. Their figures come from one tract's modelled cohorts.
 - Northville city and Grosse Pointe Shores cover the Wayne County portion only.
+- The unaffordable counts inherit the all-or-nothing group assumption from §2.1. A municipality's share can move
+  noticeably if a large group sits just above or below a threshold.
 
 ### 2.3 Still to do
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
-- Unaffordable household counts come from §2.1 and will be allocated to municipalities with `afact`. The
-  municipal % is then recomputed as allocated unaffordable households / allocated housing units.
 - Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.
