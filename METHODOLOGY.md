@@ -159,8 +159,63 @@ with an unaffordable energy burden and 215,054 (31.2%) with an unaffordable elec
 - Some groups are very small (the smallest is 2.4 housing units, the 5th percentile 31). Their averages rest on few
   modelled households.
 
-### 2.2 Municipal summaries (to do)
-Open questions:
+### 2.2 Municipal energy burden and costs (`R/03_municipal_energy_burden.R`)
+
+**Join and allocate.** `R/02`'s tract × FPL rows are joined to `R/01`'s crosswalk on `tract_geoid`. A tract split
+between municipalities joins to each of them. **Before grouping**, every unit count is multiplied by the crosswalk
+weight `afact`, the share of the tract's 2020 housing units in that municipality. Each joined row then holds only
+the municipality's share of the group:
+
+| Allocated column | Formula |
+|---|---|
+| `alloc_households` | `housing_units × afact` |
+| `alloc_income_units` | `income_units × afact` |
+| `alloc_electric_units` | `electric_units × afact` |
+| `alloc_gas_units` | `gas_units × afact` |
+| `alloc_other_fuel_units` | `other_fuel_units × afact` |
+
+Only one tract is split: `26163985100`, a 127-unit special land-use tract, 99.2% Detroit and 0.8% Hamtramck. The
+other 41 municipalities are made of whole tracts.
+
+**Per municipality:**
+
+| Measure | Formula |
+|---|---|
+| `mean_electric_cost` | `weighted.mean(mean_electric_cost, alloc_electric_units)` |
+| `mean_gas_cost` | `weighted.mean(mean_gas_cost, alloc_gas_units)` |
+| `mean_other_fuel_cost` | `weighted.mean(mean_other_fuel_cost, alloc_other_fuel_units)` |
+| `mean_income` | `weighted.mean(mean_income, alloc_income_units)` |
+| `households` | `sum(alloc_households)` |
+
+Then, after `ungroup()`:
+- `mean_utility_cost` = electric + gas + other fuel. A missing fuel adds 0, as in §2.1.
+- `energy_burden_pct` = 100 × `mean_utility_cost` / `mean_income`.
+- `electric_burden_pct` = 100 × `mean_electric_cost` / `mean_income`.
+
+Weighting each group's mean by its valid units is the same as dividing summed LEAD cost totals by summed valid units.
+The municipal figures therefore equal LEAD's own aggregation run on the municipality's cohorts.
+
+**Checks** (the script stops on failure):
+- Every `R/02` tract is in the crosswalk, and `afact` sums to 1 per tract.
+- For each tract × FPL group, the allocated units add back to the group's units.
+- All 43 municipalities come through with every mean and burden.
+- Conservation: county totals of households, valid units and cost totals (mean × valid units) are the same before
+  and after allocation (largest relative gap 2e-16). Households total 688,461.
+- The 41 whole-tract municipalities match their tracts' figures computed straight from `R/02` without allocation.
+- A by-hand recomputation for Detroit matches the output exactly.
+
+Wayne County overall, computed the same way: energy burden 3.45%, electric burden 1.99%, mean utility cost $2,836,
+mean income $82,303.
+
+**Caveats:**
+- These burdens are a municipality's average cost over its average income, not the average of its households' burdens.
+  Because income is spread widely and costs much less so, the municipal average burden is well below the burden
+  of low-income households (see §2.1: the 0–100% FPL median is 25.7%).
+- Five municipalities rest on a single tract: Belleville, Gibraltar, Northville city, Rockwood and Grosse Pointe
+  Shores. Their figures come from one tract's modelled cohorts.
+- Northville city and Grosse Pointe Shores cover the Wayne County portion only.
+
+### 2.3 Still to do
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
 - Unaffordable household counts come from §2.1 and will be allocated to municipalities with `afact`. The

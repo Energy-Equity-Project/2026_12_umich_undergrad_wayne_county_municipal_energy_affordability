@@ -6,7 +6,8 @@ options(dplyr.summarise.inform = FALSE)
 
 # Read file paths from .Renviron and stop with a clear message if any are blank
 get_paths <- function(path_vars) {
-  paths <- Sys.getenv(path_vars)
+  # names = TRUE keeps names even when only one variable is asked for
+  paths <- Sys.getenv(path_vars, names = TRUE)
 
   if (any(paths == "")) {
     stop(
@@ -54,6 +55,14 @@ read_geocorr_tract_place_cousub <- function(file) {
       cousub_geoid = paste0(county, cousub23)
     ) %>%
     select(county, tract_geoid, place, place_geoid, cousub_geoid, hus20)
+}
+
+# Path to the newest outputs/ file ending in `suffix` (e.g. "-wayne-tract-municipality-crosswalk.csv").
+# Picks by modification time, since dd-mm-yyyy names don't sort by date.
+latest_output_file <- function(output_dir, suffix, made_by) {
+  files <- list.files(output_dir, paste0(gsub("\\.", "\\\\.", suffix), "$"), full.names = TRUE)
+  assert_that(length(files) > 0, paste0("no *", suffix, " in ", output_dir, "; run ", made_by, " first"))
+  files[which.max(file.mtime(files))]
 }
 
 # Write a CSV the way every deliverable in this repo is written

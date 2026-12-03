@@ -44,7 +44,8 @@ Energy costs, income and burdens are first computed per tract × FPL band from t
 means by valid units, then energy burden = 100 × (electric + gas + other fuel cost) / income and electric burden =
 100 × electric cost / income. Assuming every household in a tract × FPL group has the group's burden, a group above
 6% energy burden counts all its households as unaffordable, and likewise for electric burden above 4%
-(`METHODOLOGY.md` §2.1). Municipal summaries (§2.2) are not yet specified.
+(`METHODOLOGY.md` §2.1). Municipal figures join those groups to the crosswalk, multiply every unit count by the
+crosswalk weight before grouping, and recompute weighted means and burdens per municipality (§2.2).
 
 ## How to rebuild
 
@@ -53,7 +54,8 @@ means by valid units, then energy burden = 100 × (electric + gas + other fuel c
    table and the municipalities GeoPackage to `outputs/`, and two diagnostics to `temp/`.
 3. Run `Rscript R/02_tract_fpl_energy_burden.R`. It writes the tract × FPL energy burden table to `outputs/`
    and needs R/01's crosswalk there.
-4. `R/03_municipal_energy_burden.R` is a placeholder until the municipal methodology is written.
+4. Run `Rscript R/03_municipal_energy_burden.R`. It writes the municipal energy burden table to `outputs/` and
+   needs R/01's and R/02's outputs there.
 
 ## Files created
 
@@ -63,6 +65,7 @@ means by valid units, then energy burden = 100 × (electric + gas + other fuel c
 | `outputs/dd-mm-yyyy-wayne-municipalities.csv` | `R/01` | One row per municipality (43) |
 | `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
 | `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
+| `outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv` | `R/03` | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households |
 | `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
 | `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |
 

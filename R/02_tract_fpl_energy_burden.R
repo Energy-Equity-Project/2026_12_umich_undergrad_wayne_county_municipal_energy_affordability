@@ -88,10 +88,9 @@ assert_that(
 )
 
 # Every LEAD tract must be in R/01's crosswalk, or it can't reach a municipality later
-crosswalk_files <- list.files(output_dir, "-wayne-tract-municipality-crosswalk\\.csv$", full.names = TRUE)
-assert_that(length(crosswalk_files) > 0, "R/01's crosswalk is in outputs/; run R/01 first")
+crosswalk_file <- latest_output_file(output_dir, "-wayne-tract-municipality-crosswalk.csv", "R/01")
 
-crosswalk_tracts <- read.csv(crosswalk_files[which.max(file.mtime(crosswalk_files))], colClasses = "character") %>%
+crosswalk_tracts <- read.csv(crosswalk_file, colClasses = "character") %>%
   distinct(tract_geoid) %>%
   pull()
 

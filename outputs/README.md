@@ -10,7 +10,7 @@ Prepared by the Energy Equity Project (EEP) for a University of Michigan student
 | `dd-mm-yyyy-wayne-municipalities.csv` | One row per municipality: Wayne County's 34 cities and 9 townships |
 | `dd-mm-yyyy-wayne-municipalities.gpkg` | Municipal boundary polygons (GeoPackage, NAD83) |
 | `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | One row per census tract × federal poverty level band: energy costs, income, energy burden and electric burden |
-| [municipal energy affordability table] | To come |
+| `dd-mm-yyyy-wayne-municipal-energy-burden.csv` | One row per municipality: energy and electric burden, utility costs by fuel, income and households |
 
 ## Data dictionary
 
@@ -48,6 +48,33 @@ One polygon per municipality (43), with `municipality_geoid`, `municipality_name
 `place_geoid`, `hus20_wayne`, `place_hus20_statewide`, `crosses_county_line` and `boundary_source`. City
 polygons are 2020 Census places and cover the whole city, including any part outside Wayne County. Township
 polygons are 2020 Census county subdivisions.
+
+### `dd-mm-yyyy-wayne-municipal-energy-burden.csv`
+
+One row per municipality (43), sorted from highest to lowest energy burden.
+
+| Column | Type | Description | Units |
+|---|---|---|---|
+| `municipality_geoid` | text | 2020 county subdivision GEOID | — |
+| `municipality_name` | text | Municipality name | — |
+| `municipality_type` | text | `city`, `charter township` or `township` | — |
+| `crosses_county_line` | logical | TRUE if the municipality extends beyond Wayne County (figures cover the Wayne portion) | — |
+| `energy_burden_pct` | decimal | Weighted mean energy burden: `100 × mean_utility_cost / mean_income` | % of income |
+| `electric_burden_pct` | decimal | Weighted mean electric burden: `100 × mean_electric_cost / mean_income` | % of income |
+| `mean_utility_cost` | decimal | Mean household utility cost: `mean_electric_cost + mean_gas_cost + mean_other_fuel_cost` | $/year |
+| `mean_income` | decimal | Mean household income | $/year |
+| `mean_electric_cost` | decimal | Mean household electricity cost | $/year |
+| `mean_gas_cost` | decimal | Mean household gas cost | $/year |
+| `mean_other_fuel_cost` | decimal | Mean household other-fuel cost (fuel oil, propane, wood, etc.) | $/year |
+| `households` | decimal | Estimated number of households | households |
+| `n_tracts` | integer | Census tracts contributing to the municipality | tracts |
+
+Each tract × income band's households are shared out to municipalities by the share of the tract's 2020 housing
+units in each one (only one tract in the county is shared, between Detroit and Hamtramck). Each mean is then
+weighted by the shared-out households with valid data for that measure. The burdens are the municipality's
+average cost divided by its average income, not the average of individual households' burdens, so they are
+lower than the burdens low-income households face. Five municipalities (Belleville, Gibraltar, Northville city,
+Rockwood, Grosse Pointe Shores) are each covered by a single census tract.
 
 ### `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv`
 
