@@ -58,6 +58,7 @@ The same weighted means and burdens are also given per municipality × FPL band 
    and needs R/01's crosswalk there.
 4. Run `Rscript R/03_municipal_energy_burden.R`. It writes the municipal and municipality × FPL energy burden tables to `outputs/` and
    needs R/01's and R/02's outputs there.
+5. Run `Rscript R/04_build_deliverable.R`. It builds the final Excel workbook from R/02's and R/03's outputs.
 
 ## Files created
 
@@ -68,6 +69,7 @@ The same weighted means and burdens are also given per municipality × FPL band 
 | `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
 | `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
 | `outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv` | `R/03` | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households, and counts and % of households above 6% energy / 4% electric burden |
+| `outputs/dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` | `R/04` | Final deliverable: Documentation, Data Dictionary, Municipal Summary and Municipal by FPL sheets |
 | `outputs/dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv` | `R/03` | One row per municipality × FPL band (215): energy and electric burden, households, income, utility costs by fuel |
 | `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
 | `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |

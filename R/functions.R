@@ -95,6 +95,76 @@ summarize_allocated_burden <- function(grouped_rows) {
     )
 }
 
+# ---- Workbook helpers (openxlsx) ----------------------------------------------------------
+# Adapted from Internal/eep_energy_data_books/R/00_workbook_helpers.R. Numbers are written as
+# numbers and formatted by Excel, never pre-rounded or written as text.
+
+WB_STYLES <- list(
+  title = openxlsx::createStyle(fontSize = 16, textDecoration = "bold"),
+  subtitle = openxlsx::createStyle(fontColour = "#595959", textDecoration = "italic"),
+  section = openxlsx::createStyle(textDecoration = "bold", fontSize = 12, fgFill = "#BDD7EE"),
+  header = openxlsx::createStyle(
+    textDecoration = "bold", fgFill = "#D9E1F2", border = "TopBottom",
+    halign = "center", valign = "center", wrapText = TRUE
+  ),
+  text = openxlsx::createStyle(wrapText = TRUE, valign = "top"),
+  bold = openxlsx::createStyle(textDecoration = "bold", valign = "top"),
+  link = openxlsx::createStyle(fontColour = "#0563C1", textDecoration = "underline")
+)
+
+# A shaded section heading across `width` columns; returns the next row
+write_section <- function(wb, sheet, row, heading, width = 2) {
+  openxlsx::writeData(wb, sheet, heading, startRow = row, startCol = 1)
+  openxlsx::addStyle(wb, sheet, WB_STYLES$section, rows = row, cols = seq_len(width), gridExpand = TRUE)
+  row + 1
+}
+
+# Label / value pairs: bold labels in column 1, wrapped values in column 2, one pair per row.
+#   formats: optional number format per value, for numeric values
+# Returns the row after a blank line.
+write_pairs <- function(wb, sheet, row, labels, values, formats = NULL) {
+  rows <- row + seq_along(labels) - 1
+  openxlsx::writeData(wb, sheet, labels, startRow = row, startCol = 1)
+  openxlsx::addStyle(wb, sheet, WB_STYLES$bold, rows = rows, cols = 1)
+  openxlsx::writeData(wb, sheet, values, startRow = row, startCol = 2)
+  if (is.null(formats)) {
+    openxlsx::addStyle(wb, sheet, WB_STYLES$text, rows = rows, cols = 2)
+  } else {
+    for (i in seq_along(values)) {
+      openxlsx::addStyle(wb, sheet, openxlsx::createStyle(numFmt = formats[i], halign = "left"), rows = rows[i], cols = 2)
+    }
+  }
+  row + length(labels) + 1
+}
+
+# A clickable link with display text (a URL or a mailto: address)
+write_link <- function(wb, sheet, row, col, url, text) {
+  openxlsx::writeFormula(
+    wb, sheet,
+    x = sprintf('HYPERLINK("%s", "%s")', url, text),
+    startRow = row, startCol = col
+  )
+  openxlsx::addStyle(wb, sheet, WB_STYLES$link, rows = row, cols = col)
+}
+
+# A data table starting at row 1 with a styled, filterable, frozen header row.
+#   formats: one Excel number format per column (NA for text columns)
+#   widths:  one column width per column
+write_data_sheet <- function(wb, sheet, tbl, formats, widths, freeze_col = 2) {
+  stopifnot(length(formats) == ncol(tbl), length(widths) == ncol(tbl))
+  openxlsx::writeData(wb, sheet, tbl, startRow = 1, startCol = 1, headerStyle = WB_STYLES$header, keepNA = FALSE)
+  for (j in which(!is.na(formats))) {
+    openxlsx::addStyle(
+      wb, sheet, openxlsx::createStyle(numFmt = formats[j]),
+      rows = seq_len(nrow(tbl)) + 1, cols = j, stack = TRUE
+    )
+  }
+  openxlsx::setColWidths(wb, sheet, cols = seq_len(ncol(tbl)), widths = widths)
+  openxlsx::setRowHeights(wb, sheet, rows = 1, heights = 45)
+  openxlsx::freezePane(wb, sheet, firstActiveRow = 2, firstActiveCol = freeze_col)
+  openxlsx::addFilter(wb, sheet, rows = 1, cols = seq_len(ncol(tbl)))
+}
+
 # Write a CSV the way every deliverable in this repo is written
 write_output <- function(df, output_dir, file_name) {
   write.csv(

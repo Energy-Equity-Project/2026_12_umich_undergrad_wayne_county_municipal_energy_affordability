@@ -1,17 +1,21 @@
 # Energy Affordability in Wayne County, MI Municipalities
 
-Prepared by the Energy Equity Project (EEP) for a University of Michigan student, [delivery date].
+Prepared by the Energy Equity Project (EEP) for a University of Michigan student, December 3, 2026.
 
 ## Contents
 
+**Start with the workbook.** It holds the results with full documentation. The other files support mapping and
+rebuilding the figures.
+
 | File | Description |
 |---|---|
+| `dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` | **Main deliverable.** Four sheets: *Documentation* (sources, citations, methods, caveats, contact), *Data Dictionary*, *Municipal Summary* (one row per municipality) and *Municipal by FPL* (one row per municipality × income band) |
 | `dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | One row per census tract × municipality, with the share of the tract's housing units in that municipality |
 | `dd-mm-yyyy-wayne-municipalities.csv` | One row per municipality: Wayne County's 34 cities and 9 townships |
 | `dd-mm-yyyy-wayne-municipalities.gpkg` | Municipal boundary polygons (GeoPackage, NAD83) |
 | `dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv` | One row per municipality × federal poverty level band: energy and electric burden, households, income and utility costs by fuel |
 | `dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | One row per census tract × federal poverty level band: energy costs, income, energy burden and electric burden |
-| `dd-mm-yyyy-wayne-municipal-energy-burden.csv` | One row per municipality: energy and electric burden, utility costs by fuel, income and households |
+| `dd-mm-yyyy-wayne-municipal-energy-burden.csv` | One row per municipality: energy and electric burden, utility costs by fuel, income, households, and households above 6% energy / 4% electric burden (the workbook's Municipal Summary sheet) |
 
 ## Data dictionary
 
@@ -163,7 +167,7 @@ affordable (0). Unaffordable means an energy burden above 6% of income, or an el
 
 ## Contact
 
-[EEP contact name and email]
+Energy Equity Project. Email: data@energyequityproject.org. Website: https://energyequityproject.org/
 
 ## Suggested citation
 

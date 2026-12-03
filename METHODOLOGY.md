@@ -279,3 +279,25 @@ few modelled households. The groups under 50:
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
 - Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.
+
+## 3. Deliverable (`R/04_build_deliverable.R`)
+
+The partner receives `dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` with four sheets:
+- **Documentation:** what the summary is, prepared by the Energy Equity Project with the build date, and the contact
+  (data@energyequityproject.org, https://energyequityproject.org/). It also holds the Wayne County key figures, the data
+  sources with citations and links, the methods (§1–2 in plain language), the caveats and a suggested citation.
+- **Data Dictionary:** every column on the two data sheets, with its description and units.
+- **Municipal Summary:** §2.2, one row per municipality.
+- **Municipal by FPL:** §2.3, one row per municipality × FPL band.
+
+The readable column headers and the dictionary come from one column spec in the script, so they always agree. The
+Documentation sheet's key figures and its small-group count are computed from the data, never typed. Values are stored
+at full precision, and Excel number formats only control how they display. After saving, the script reads the workbook
+back and stops unless:
+- the sheet order is right
+- headers and row counts match
+- every number equals the CSVs to within 1e-9
+- the key figures on the Documentation sheet match the computed values
+
+The supporting CSVs and the municipal GeoPackage ship in the same delivery zip.
+
