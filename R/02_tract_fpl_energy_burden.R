@@ -11,6 +11,10 @@
 #        electric_burden_pct = 100 * mean_electric_cost / mean_income
 #   A fuel with zero valid units in a group has no mean (left NA) and adds 0 to total_energy_cost,
 #   as in LEAD's own tract rollup.
+#   4. unaffordable household counts. Assumption: every household in a tract x FPL group has
+#      the group's energy costs and burdens. So if the group's energy burden is above 6%, all of
+#      its housing units count as households with an unaffordable energy burden; if its electric
+#      burden is above 4%, all of them count as households with an unaffordable electric burden.
 #
 # Writes:
 #   outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv  one row per tract x FPL band
@@ -27,6 +31,10 @@ run_date <- format(Sys.Date(), "%d-%m-%Y")
 
 # Group incomes at or below this get no burden, the same floor as LEAD's shared tract rollup
 income_floor <- 1e-9
+
+# Unaffordability thresholds: a group counts when its burden is strictly above these
+energy_burden_threshold <- 6
+electric_burden_threshold <- 4
 
 # LEAD's FPL band labels, lowest to highest income
 fpl_levels <- c("0-100%", "100-150%", "150-200%", "200-400%", "400%+")
@@ -130,6 +138,18 @@ tract_fpl <- lead_cohorts %>%
     ),
     fpl = factor(fpl150, levels = fpl_levels)
   ) %>%
+  # Every household in a group shares the group's burden, so a group above a threshold
+  # contributes all of its housing units to that unaffordable count, and otherwise none
+  mutate(
+    unaffordable_energy_households = case_when(
+      energy_burden_pct > energy_burden_threshold ~ housing_units,
+      TRUE ~ 0
+    ),
+    unaffordable_electric_households = case_when(
+      electric_burden_pct > electric_burden_threshold ~ housing_units,
+      TRUE ~ 0
+    )
+  ) %>%
   arrange(tract_geoid, fpl)
 
 # ---- Checks -------------------------------------------------------------------------------
@@ -149,6 +169,18 @@ assert_that(
 )
 assert_that(!any(is.na(tract_fpl$energy_burden_pct)), "every group has an energy burden")
 assert_that(!any(is.na(tract_fpl$electric_burden_pct)), "every group has an electric burden")
+
+# Each unaffordable count is all of the group's households or none of them
+assert_that(
+  all(tract_fpl$unaffordable_energy_households %in% c(0, tract_fpl$housing_units)) &&
+    all((tract_fpl$unaffordable_energy_households > 0) == (tract_fpl$energy_burden_pct > energy_burden_threshold)),
+  "unaffordable energy households are the whole group exactly where energy burden is above 6%"
+)
+assert_that(
+  all(tract_fpl$unaffordable_electric_households %in% c(0, tract_fpl$housing_units)) &&
+    all((tract_fpl$unaffordable_electric_households > 0) == (tract_fpl$electric_burden_pct > electric_burden_threshold)),
+  "unaffordable electric households are the whole group exactly where electric burden is above 4%"
+)
 
 # The weighted means equal LEAD's ratio-of-sums definition
 max_mean_gap <- max(
@@ -204,7 +236,8 @@ tract_fpl_out <- tract_fpl %>%
     tract_geoid, fpl,
     housing_units, income_units, electric_units, gas_units, other_fuel_units,
     mean_income, mean_electric_cost, mean_gas_cost, mean_other_fuel_cost, total_energy_cost,
-    energy_burden_pct, electric_burden_pct
+    energy_burden_pct, electric_burden_pct,
+    unaffordable_energy_households, unaffordable_electric_households
   )
 
 write_output(tract_fpl_out, output_dir, paste0(run_date, "-wayne-tract-fpl-energy-burden.csv"))
@@ -218,10 +251,16 @@ band_summary <- tract_fpl_out %>%
     housing_units = round(sum(housing_units)),
     median_energy_burden_pct = round(median(energy_burden_pct), 2),
     median_electric_burden_pct = round(median(electric_burden_pct), 2),
-    groups_energy_burden_over_6 = sum(energy_burden_pct > 6),
-    groups_electric_burden_over_4 = sum(electric_burden_pct > 4)
+    groups_energy_burden_over_6 = sum(energy_burden_pct > energy_burden_threshold),
+    groups_electric_burden_over_4 = sum(electric_burden_pct > electric_burden_threshold),
+    unaffordable_energy_households = round(sum(unaffordable_energy_households)),
+    unaffordable_electric_households = round(sum(unaffordable_electric_households))
   ) %>%
   ungroup()
+
+total_households <- sum(tract_fpl_out$housing_units)
+unaffordable_energy_total <- sum(tract_fpl_out$unaffordable_energy_households)
+unaffordable_electric_total <- sum(tract_fpl_out$unaffordable_electric_households)
 
 cat("\nWayne County tract x FPL energy burden\n")
 cat("  Census tracts (by name):        ", length(wayne_tract_geoids), "\n")
@@ -230,5 +269,10 @@ cat("  Tracts without LEAD (98xx/99xx):", length(tracts_without_lead), "\n")
 cat("  Tract x FPL groups:             ", nrow(tract_fpl_out), "\n")
 cat("  Groups with no gas households:  ", sum(tract_fpl_out$gas_units <= 0), "\n")
 cat("  Max weighted-mean vs ratio gap: ", signif(max_mean_gap, 3), "\n")
-cat("  Max gap to shared tract rollup: ", signif(max(abs(regression$energy_burden - regression$avg_energy_burden)), 3), "\n\n")
+cat("  Max gap to shared tract rollup: ", signif(max(abs(regression$energy_burden - regression$avg_energy_burden)), 3), "\n")
+cat("  Households (housing units):     ", round(total_households), "\n")
+cat("  Unaffordable energy burden >6%: ", round(unaffordable_energy_total),
+    sprintf("(%.1f%%)", 100 * unaffordable_energy_total / total_households), "\n")
+cat("  Unaffordable electric burden >4%:", round(unaffordable_electric_total),
+    sprintf("(%.1f%%)", 100 * unaffordable_electric_total / total_households), "\n\n")
 print(band_summary, width = Inf)

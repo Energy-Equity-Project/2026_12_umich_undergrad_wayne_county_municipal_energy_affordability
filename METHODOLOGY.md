@@ -119,11 +119,32 @@ energy cost, as in LEAD's shared tract rollup. In Wayne this affects one group: 
 200-400% band, a 2.4-unit group. Burdens are left NA when mean income is at or below 1e-9, the same floor as the
 shared rollup. That never happens in Wayne: the lowest group income is $1,836.
 
+**Unaffordable households.** *Assumption: every household in a tract × FPL group has that group's energy costs
+and burdens.* Each group is therefore wholly affordable or wholly unaffordable:
+
+| Column | Rule |
+|---|---|
+| `unaffordable_energy_households` | `housing_units` if `energy_burden_pct > 6`, otherwise 0 |
+| `unaffordable_electric_households` | `housing_units` if `electric_burden_pct > 4`, otherwise 0 |
+
+The thresholds are strict ("above" 6% and 4%). Across Wayne County this gives 256,379 of 688,461 households (37.2%)
+with an unaffordable energy burden and 215,054 (31.2%) with an unaffordable electric burden.
+
+| FPL band | Households | Above 6% energy burden | Above 4% electric burden |
+|---|---|---|---|
+| 0-100% | 112,698 | 112,678 | 112,698 |
+| 100-150% | 60,924 | 57,740 | 57,408 |
+| 150-200% | 57,546 | 45,836 | 34,932 |
+| 200-400% | 195,486 | 40,125 | 10,015 |
+| 400%+ | 261,806 | 0 | 0 |
+
 **Checks** (the script stops on failure):
 - 625 Census tracts, 583 LEAD tracts and 2,910 groups.
 - Every tract without LEAD data is 98xx/99xx, and every LEAD tract is in `R/01`'s crosswalk.
 - A mean is NA exactly where its valid units are zero. Every group has an energy and an electric burden.
 - The weighted means match the ratios of sums to within 1e-6.
+- Each unaffordable count is the group's whole `housing_units` exactly where its burden is above the threshold,
+  and 0 elsewhere.
 - Rolling the groups back up to tract reproduces `avg_energy_burden` in `census_tract-lead-2022-energy-burden.parquet`
   to within 1e-9 (largest gap 1.3e-16). Housing units also match its `total_households`.
 
@@ -131,6 +152,10 @@ shared rollup. That never happens in Wayne: the lowest group income is $1,836.
 - These are modelled figures (ACS 2018–2022 microdata calibrated to utility data), not metered bills.
 - A group's burden is average cost over average income, not the average of household burdens. Within a band,
   households above and below the average are not distinguished.
+- The all-or-nothing assumption cuts both ways. Households in a group above the threshold whose own burden is lower
+  are counted as unaffordable. Households in a group below it whose own burden is higher are missed. The count
+  can therefore move sharply when a group's average sits near 6% or 4%, which is most common in the 150-200% and
+  200-400% bands.
 - Some groups are very small (the smallest is 2.4 housing units, the 5th percentile 31). Their averages rest on few
   modelled households.
 
@@ -138,6 +163,6 @@ shared rollup. That never happens in Wayne: the lowest group income is $1,836.
 Open questions:
 - How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
   income distribution or ACS B19013, which is published for county subdivisions.
-- How to count households above 6% energy burden and 4% electric burden from tract × FPL groups, and the
-  group-average assumption it brings (see VA PUR-2026-00044 METHODOLOGY § 15).
+- Unaffordable household counts come from §2.1 and will be allocated to municipalities with `afact`. The
+  municipal % is then recomputed as allocated unaffordable households / allocated housing units.
 - Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.

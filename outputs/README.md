@@ -70,9 +70,15 @@ has 583 tracts with DOE LEAD data; a few tracts lack one band.
 | `total_energy_cost` | decimal | `mean_electric_cost + mean_gas_cost + mean_other_fuel_cost`; a blank fuel counts as 0 | $/year |
 | `energy_burden_pct` | decimal | `100 × total_energy_cost / mean_income` | % of income |
 | `electric_burden_pct` | decimal | `100 × mean_electric_cost / mean_income` | % of income |
+| `unaffordable_energy_households` | decimal | `housing_units` if `energy_burden_pct` is above 6, otherwise 0 | households |
+| `unaffordable_electric_households` | decimal | `housing_units` if `electric_burden_pct` is above 4, otherwise 0 | households |
 
 Each mean is weighted by the housing units with valid data for that measure. Burdens are the band's average
 cost divided by its average income, not the average of individual households' burdens.
+
+The unaffordable household counts assume every household in a tract × income band has that band's average
+energy costs and burdens. A band is therefore counted as entirely unaffordable (all its households) or entirely
+affordable (0). Unaffordable means an energy burden above 6% of income, or an electric burden above 4%.
 
 ## Sources
 

@@ -42,7 +42,9 @@ See `METHODOLOGY.md` §1.
 
 Energy costs, income and burdens are first computed per tract × FPL band from the DOE LEAD cohorts: weighted
 means by valid units, then energy burden = 100 × (electric + gas + other fuel cost) / income and electric burden =
-100 × electric cost / income (`METHODOLOGY.md` §2.1). Municipal summaries (§2.2) are not yet specified.
+100 × electric cost / income. Assuming every household in a tract × FPL group has the group's burden, a group above
+6% energy burden counts all its households as unaffordable, and likewise for electric burden above 4%
+(`METHODOLOGY.md` §2.1). Municipal summaries (§2.2) are not yet specified.
 
 ## How to rebuild
 
@@ -60,7 +62,7 @@ means by valid units, then energy burden = 100 × (electric + gas + other fuel c
 | `outputs/dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | `R/01` | One row per tract × municipality, with housing-unit weights |
 | `outputs/dd-mm-yyyy-wayne-municipalities.csv` | `R/01` | One row per municipality (43) |
 | `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
-| `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden |
+| `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
 | `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
 | `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |
 
