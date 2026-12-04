@@ -52,7 +52,8 @@ municipality for 57 of 602 tracts (`temp/hud_postal_city_vs_municipality.csv`):
 Postal cities merge the five Grosse Pointes and split townships across neighbouring cities' mailing names.
 
 ### 1.4 Checks in `R/01_tract_municipality_crosswalk.R`
-The script stops if any check fails:
+Wayne County's state + county code is never typed: it is taken from the tract GEOIDs found by name (§2.1), and both
+the Geocorr rows and the TIGER/Line county subdivisions are filtered on it. The script stops if any check fails:
 - Tract GEOIDs have 11 characters, place GEOIDs 7 and county subdivision GEOIDs 10.
 - Each Wayne city place pairs one to one with a county subdivision. No housing unit outside a place falls in a
   city's county subdivision.
@@ -60,10 +61,12 @@ The script stops if any check fails:
 - All 43 municipalities come through by name. Every city is a place, and no township is.
 - All 34 city places are in TIGER/Line 2020 places.
 - The recomputed weights sum to exactly 1 per tract.
-- All 583 Wayne LEAD tracts are in the crosswalk. The 19 crosswalk tracts missing from LEAD hold 118 housing units
-  in total. All are Census special land-use tracts (codes 98xx, such as airports, parks and industrial land).
-- Allocated housing units sum to the county total, 790,191.
+- Every Wayne LEAD tract (583) is in the crosswalk.
+- Allocated housing units, and the municipal housing units, sum to the county total (790,191).
 - The boundary layer has all 43 municipalities.
+
+The script also reports, without stopping, the crosswalk tracts that have no LEAD data: 19 tracts holding 118
+housing units in total, all Census special land-use tracts (codes 98xx, such as airports, parks and industrial land).
 
 ### 1.5 Boundaries delivered
 `dd-mm-yyyy-wayne-municipalities.gpkg` takes city polygons from TIGER/Line 2020 places and township polygons from
@@ -201,7 +204,8 @@ The municipal figures therefore equal LEAD's own aggregation run on the municipa
 - Conservation: county totals of households, valid units and cost totals (mean × valid units) are the same before
   and after allocation (largest relative gap 2e-16). Households total 688,461.
 - The 41 whole-tract municipalities match their tracts' figures computed straight from `R/02` without allocation.
-- A by-hand recomputation for Detroit matches the output exactly.
+
+Checked once by hand, not re-run by the script: a recomputation of Detroit matches the output exactly.
 
 Wayne County overall, computed the same way: energy burden 3.45%, electric burden 1.99%, mean utility cost $2,836,
 mean income $82,303.
@@ -222,13 +226,15 @@ are allocated exactly like the unit counts above. Before grouping, each joined r
 These are summed in a separate table and attached to the municipal table by `municipality_geoid`. `households` is the
 same allocated total, and each count is a subset of it, so the shares lie between 0 and 100%.
 
-Checks for these columns:
+Checks for these columns (the script stops on failure):
 - The allocated counts add back to each tract × FPL group's count.
-- Every municipality has both counts, each between 0 and its households.
+- Every municipality has both counts and percentages, each count between 0 and its households.
 - County totals are unchanged by allocation: 256,379 households (37.2%) above 6% energy burden and 215,054 (31.2%)
   above 4% electric burden.
 - The 41 whole-tract municipalities equal the plain sum of their tracts' counts.
-- Detroit, recomputed by hand, matches: 158,894 households (63.7%) and 129,335 (51.8%).
+
+Checked once by hand, not re-run by the script: Detroit has 158,894 households (63.7%) above 6% energy burden and
+129,335 (51.8%) above 4% electric burden.
 
 **Caveats:**
 - These burdens are a municipality's average cost over its average income, not the average of its households' burdens.
@@ -246,8 +252,7 @@ The same allocated rows as §2.2 are grouped by municipality × FPL band instead
 tract × FPL rows joined to the crosswalk, with every unit count multiplied by `afact` before grouping. Each group gets the
 §2.2 formulas: weighted mean electric, gas and other-fuel cost and income, each weighted by its own allocated valid
 units; households; total utility cost; energy burden; and electric burden. Both tables call one helper,
-`summarize_allocated_burden()` in `R/functions.R`, so their formulas cannot drift apart. Moving the municipal table
-onto the helper left its CSV byte-identical.
+`summarize_allocated_burden()` in `R/functions.R`, so their formulas cannot drift apart.
 
 All 215 groups (43 municipalities × 5 bands) exist, and none has zero valid units for any measure. The one tract group
 with no gas data (Detroit, 200–400%) is absorbed by the rest of Detroit's band.
@@ -257,8 +262,9 @@ with no gas data (Detroit, 200–400%) is absorbed by the rest of Detroit's band
 - Each band's households are conserved across municipalities.
 - Recombining a municipality's bands with valid-unit weights reproduces its §2.2 row (largest gap 9e-15).
 - A single-tract municipality's bands equal its tract's R/02 rows.
-- Detroit 0–100%, recomputed by hand, matches: 65,667 households, mean income $9,777, utility cost $2,941, energy burden
-  30.1%, electric burden 17.9%.
+
+Checked once by hand, not re-run by the script: Detroit 0–100% has 65,667 households, mean income $9,777, utility cost
+$2,941, energy burden 30.1% and electric burden 17.9%.
 
 **Caveat: small groups.** 8 groups have fewer than 50 households and 17 have fewer than 100, so their averages rest on
 few modelled households. The groups under 50:
@@ -274,11 +280,6 @@ few modelled households. The groups under 50:
 | Gibraltar | 100-150% | 46.1 |
 | Grosse Pointe | 100-150% | 48.3 |
 
-### 2.4 Still to do
-- How to estimate median income, which can't be allocated from LEAD means. Options are the LEAD cohort
-  income distribution or ACS B19013, which is published for county subdivisions.
-- Whether Northville and Grosse Pointe Shores are reported for the Wayne portion or the whole city.
-
 ## 3. Deliverable (`R/04_build_deliverable.R`)
 
 The partner receives `dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` with four sheets:
@@ -292,11 +293,69 @@ The partner receives `dd-mm-yyyy-wayne-county-municipal-energy-affordability.xls
 The readable column headers and the dictionary come from one column spec in the script, so they always agree. The
 Documentation sheet's key figures and its small-group count are computed from the data, never typed. Values are stored
 at full precision, and Excel number formats only control how they display. After saving, the script reads the workbook
-back and stops unless:
-- the sheet order is right
-- headers and row counts match
-- every number equals the CSVs to within 1e-9
+back. The script stops unless:
+- the municipal and municipality × FPL tables have 43 and 215 rows
+- every data column has exactly one entry in the column spec, and every entry is used
+- county households from the tract × FPL table equal the sum of municipal households
+- the saved sheet order is right
+- on each data sheet and the dictionary, headers and row counts match, every number equals the CSVs to within 1e-9,
+  and text columns read back unchanged
 - the key figures on the Documentation sheet match the computed values
 
 The supporting CSVs and the municipal GeoPackage ship in the same delivery zip.
+
+**Not included.** Median household income, one of the requested metrics, is not delivered. A median can't be
+rebuilt from LEAD's tract × FPL group means the way the means are, so the workbook gives mean income only and
+says so in its caveats. Northville city and Grosse Pointe Shores are reported for their Wayne County portion only
+(§1.6).
+
+## 4. Running the build
+
+**Requirements.** R with the tidyverse, sf, readxl, arrow and openxlsx packages.
+
+**Setup.**
+1. Copy `.Renviron.example` to `.Renviron` and fill in every variable:
+
+   | Variable | Input |
+   |---|---|
+   | `GEOCORR_TRACT_PLACE_COUSUB_FILE` | Geocorr 2022 Michigan tract → place × county subdivision CSV (§1.2) |
+   | `PLACE_SHP_FILE` | TIGER/Line 2020 Michigan places shapefile |
+   | `COUSUB_SHP_FILE` | TIGER/Line 2020 Michigan county subdivisions shapefile |
+   | `TRACT_SHP_FILE` | Census 2022 cartographic boundary tracts shapefile (1:500,000) |
+   | `LEAD_NATIONAL_FILE` | DOE LEAD 2022 cohort-level FPL file (parquet) |
+   | `LEAD_ROLLUP_FILE` | DOE LEAD 2022 FPL tract energy burden rollup (parquet) |
+   | `HUD_TRACT_ZIP_FILE` | HUD USPS TRACT-ZIP crosswalk, 2026 Q1 (xlsx), postal-city comparison only |
+   | `OUTPUT_DIR` | Folder the build writes to (`outputs`) |
+
+2. Start R, or run `Rscript`, from the repo root. R reads `.Renviron` from the working directory, and every script
+   sources `R/functions.R` by a relative path. A blank variable stops the script with a message naming it.
+3. Before a build that will be delivered, delete the old dated files in the output folder (keep `README.md`).
+   Each run writes files named with that day's date and never removes older ones, and the delivery ships the whole
+   folder.
+
+**Run order.** From the repo root:
+
+```
+Rscript R/01_tract_municipality_crosswalk.R
+Rscript R/02_tract_fpl_energy_burden.R
+Rscript R/03_municipal_energy_burden.R
+Rscript R/04_build_deliverable.R
+```
+
+| Script | Reads from `.Renviron` | Needs output of | Writes |
+|---|---|---|---|
+| `R/01` | all except `LEAD_NATIONAL_FILE` | — | crosswalk CSV, municipalities CSV, municipalities GeoPackage; `temp/` postal-city comparison and check map |
+| `R/02` | `LEAD_NATIONAL_FILE`, `LEAD_ROLLUP_FILE`, `TRACT_SHP_FILE`, `OUTPUT_DIR` | `R/01` | tract × FPL CSV |
+| `R/03` | `OUTPUT_DIR` | `R/01`, `R/02` | municipal CSV, municipality × FPL CSV |
+| `R/04` | `OUTPUT_DIR` | `R/02`, `R/03` | Excel workbook |
+
+Each script reads the newest matching file in the output folder by modification time (`latest_output_file()`),
+since `dd-mm-yyyy` names don't sort by date. A skipped step stops the next script with "run R/0x first".
+`temp/` is created by `R/01` if missing; nothing in it is delivered.
+
+**What success looks like.** Each script ends with a console summary, e.g. `R/01` reports 602 tracts, 43
+municipalities and 1 split tract; `R/02` and `R/03` report 688,461 households, 256,379 (37.2%) above 6% energy
+burden and 215,054 (31.2%) above 4% electric burden; `R/04` prints the workbook path. Any failed check stops the
+script with `Check failed: …`. `R/02`'s expected counts (625 Census tracts, 583 LEAD tracts, 2,910 groups) are fixed
+on purpose, so a changed tract or LEAD file stops the build rather than changing results quietly.
 
