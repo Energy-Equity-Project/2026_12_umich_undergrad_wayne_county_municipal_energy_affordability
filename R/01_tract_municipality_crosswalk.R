@@ -34,6 +34,7 @@ paths <- get_paths(c(
 ))
 output_dir <- paths$OUTPUT_DIR
 temp_dir <- "temp"
+dir.create(temp_dir, showWarnings = FALSE)   # temp/ is gitignored, so a fresh clone lacks it
 run_date <- format(Sys.Date(), "%d-%m-%Y")
 
 # Wayne County's 2020 tracts, looked up by name in the Census tract file; the county FIPS
@@ -111,7 +112,7 @@ assert_that(
 # ---- TIGER/Line 2020 county subdivisions and places ---------------------------------------
 
 cousubs_wayne <- st_read(paths$COUSUB_SHP_FILE, quiet = TRUE) %>%
-  filter(COUNTYFP == "163")
+  filter(paste0(STATEFP, COUNTYFP) == wayne_fips)
 
 assert_that(
   setequal(cousubs_wayne$GEOID, unique(wayne_crosswalk$municipality_geoid)),
