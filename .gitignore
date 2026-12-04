@@ -27,3 +27,6 @@ data/*
 *.dbf
 *.prj
 *.cpg
+
+# Internal project context, kept locally only
+CLAUDE.md
