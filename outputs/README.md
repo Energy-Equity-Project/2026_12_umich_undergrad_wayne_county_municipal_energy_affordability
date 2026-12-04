@@ -1,6 +1,6 @@
 # Energy Affordability in Wayne County, MI Municipalities
 
-Prepared by the Energy Equity Project (EEP) for a University of Michigan student, December 3, 2026.
+Prepared by the Energy Equity Project (EEP) for a University of Michigan student, December 4, 2026.
 
 ## Contents
 
@@ -149,9 +149,20 @@ affordable (0). Unaffordable means an energy burden above 6% of income, or an el
 
 ## Sources
 
-- U.S. Department of Energy, Low-Income Energy Affordability Data (LEAD) Tool, 2022 (ACS 2018–2022), https://www.energy.gov/scep/low-income-energy-affordability-data-lead-tool
-- Missouri Census Data Center, Geocorr 2022: 2020 census tract to 2020 place and county subdivision, weighted by 2020 Census housing units, https://mcdc.missouri.edu/applications/geocorr2022.html (retrieved 2026-12-03)
-- U.S. Census Bureau, TIGER/Line Shapefiles 2020, Places and County Subdivisions, Michigan, https://www2.census.gov/geo/tiger/TIGER2020/
+Works cited (MLA 9):
+
+- *Cartographic Boundary Files: Census Tracts, 1:500,000, 2022*. U.S. Census Bureau,
+  www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html.
+- *Geocorr 2022: Geographic Correspondence Engine*. Version 1.9, Missouri Census Data Center, 31 Aug. 2026,
+  mcdc.missouri.edu/applications/geocorr2022.html. Accessed 3 Dec. 2026.
+- *2020 TIGER/Line Shapefiles: Places and County Subdivisions, Michigan*. U.S. Census Bureau,
+  www2.census.gov/geo/tiger/TIGER2020/. Accessed 3 Dec. 2026.
+- U.S. Department of Energy. *Low-Income Energy Affordability Data (LEAD) Tool*. 2024 release, Open Energy Data
+  Initiative, data.openei.org/submissions/6219. Accessed 6 Aug. 2025.
+
+DOE LEAD provides household counts, incomes and energy costs (2022 data, modelled from ACS 2018–2022). Geocorr
+provides the share of each tract's 2020 housing units in each municipality. TIGER/Line defines the municipalities
+and their boundaries, and the cartographic boundary file identifies Wayne County's census tracts.
 
 ## Methods and caveats
 
@@ -169,6 +180,7 @@ affordable (0). Unaffordable means an energy burden above 6% of income, or an el
 
 Energy Equity Project. Email: data@energyequityproject.org. Website: https://energyequityproject.org/
 
-## Suggested citation
+## Suggested citation (MLA)
 
-Energy Equity Project. (2026). Energy Affordability in Wayne County, MI Municipalities. Prepared for a University of Michigan student.
+*Energy Affordability in Wayne County, MI Municipalities*. Energy Equity Project, 4 Dec. 2026. Prepared for a
+University of Michigan undergraduate student.

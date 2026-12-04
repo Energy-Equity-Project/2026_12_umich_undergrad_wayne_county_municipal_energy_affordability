@@ -220,35 +220,46 @@ sheet_guide <- tribble(
   sheet_names[4], "One row per municipality × household income band (215): 5 bands as % of the federal poverty level (FPL)."
 )
 
+# MLA 9 works cited, alphabetical by first word. Entries whose author is also the publisher start with the
+# title. Excel cells can't italicize part of a cell, so titles are plain text here.
 sources <- tribble(
-  ~label, ~value, ~url,
-  "DOE LEAD Tool",
+  ~label, ~citation, ~use, ~url,
+  "Census cartographic boundary tracts",
   paste(
-    "U.S. Department of Energy. Low-Income Energy Affordability Data (LEAD) Tool, 2024 release (2022 data, modelled",
-    "from American Community Survey 2018–2022 5-year microdata). Census tract × income band cohort files for Michigan,",
-    "downloaded August 6, 2025. Provides household counts, incomes and electricity, gas and other-fuel costs."
+    "Cartographic Boundary Files: Census Tracts, 1:500,000, 2022. U.S. Census Bureau,",
+    "www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html."
   ),
-  "https://data.openei.org/submissions/6219",
+  "Identifies Wayne County's 2020 census tracts by name.",
+  "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html",
   "Geocorr 2022",
   paste(
-    "Missouri Census Data Center. Geocorr 2022: Geographic Correspondence Engine, version 1.9. 2020 census tract to",
-    "2020 place and county subdivision, Michigan, weighted by 2020 Census housing units. Retrieved December 3, 2026.",
+    "Geocorr 2022: Geographic Correspondence Engine. Version 1.9, Missouri Census Data Center, 31 Aug. 2026,",
+    "mcdc.missouri.edu/applications/geocorr2022.html. Accessed 3 Dec. 2026."
+  ),
+  paste(
+    "2020 census tract to 2020 place and county subdivision, Michigan, weighted by 2020 Census housing units.",
     "Provides the share of each tract's housing units in each municipality."
   ),
   "https://mcdc.missouri.edu/applications/geocorr2022.html",
   "Census TIGER/Line 2020",
   paste(
-    "U.S. Census Bureau. 2020 TIGER/Line Shapefiles: Places and County Subdivisions, Michigan. Defines the",
-    "municipalities and their codes, and the boundaries in the accompanying GeoPackage."
+    "2020 TIGER/Line Shapefiles: Places and County Subdivisions, Michigan. U.S. Census Bureau,",
+    "www2.census.gov/geo/tiger/TIGER2020/. Accessed 3 Dec. 2026."
   ),
+  "Defines the municipalities and their codes, and the boundaries in the accompanying GeoPackage.",
   "https://www2.census.gov/geo/tiger/TIGER2020/",
-  "Census cartographic boundary tracts",
+  "DOE LEAD Tool",
   paste(
-    "U.S. Census Bureau. 2022 Cartographic Boundary Files: Census Tracts, 1:500,000 (2020 tracts). Used to",
-    "identify Wayne County's census tracts by name."
+    "U.S. Department of Energy. Low-Income Energy Affordability Data (LEAD) Tool. 2024 release, Open Energy Data",
+    "Initiative, data.openei.org/submissions/6219. Accessed 6 Aug. 2025."
   ),
-  "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html"
-)
+  paste(
+    "2022 data, modelled from American Community Survey 2018–2022 5-year microdata. Census tract × income band",
+    "cohort files for Michigan provide household counts, incomes and electricity, gas and other-fuel costs."
+  ),
+  "https://data.openei.org/submissions/6219"
+) %>%
+  mutate(value = paste0(citation, "\n", use))
 
 methods <- c(
   "Municipalities are Wayne County's 34 cities and 9 townships, identified by their 2020 Census county subdivision codes.",
@@ -295,9 +306,13 @@ caveats <- c(
   "Median household income is not included in this workbook."
 )
 
+# MLA 9 date: day, abbreviated month (May, June and July in full), year
+mla_months <- c("Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec.")
+date_mla <- paste(as.integer(format(run_date, "%d")), mla_months[as.integer(format(run_date, "%m"))], format(run_date, "%Y"))
+
 citation <- paste0(
-  "Energy Equity Project. (", format(run_date, "%Y"), "). ", workbook_title,
-  ". Prepared for a University of Michigan student."
+  workbook_title, ". Energy Equity Project, ", date_mla,
+  ". Prepared for a University of Michigan undergraduate student."
 )
 
 # ---- Build workbook -----------------------------------------------------------------------
@@ -333,7 +348,7 @@ row <- write_section(wb, doc, row, "Key figures: Wayne County", width = 3)
 key_figures_row <- row
 row <- write_pairs(wb, doc, row, key_figures$label, key_figures$value, formats = key_figures$format)
 
-row <- write_section(wb, doc, row, "Data sources and citations", width = 3)
+row <- write_section(wb, doc, row, "Data sources and citations (MLA)", width = 3)
 for (i in seq_len(nrow(sources))) {
   write_link(wb, doc, row + i - 1, 3, sources$url[i], "Link")
 }
@@ -345,7 +360,7 @@ row <- write_pairs(wb, doc, row, paste0(seq_along(methods), "."), methods)
 row <- write_section(wb, doc, row, "Caveats", width = 3)
 row <- write_pairs(wb, doc, row, paste0(seq_along(caveats), "."), caveats)
 
-row <- write_section(wb, doc, row, "Suggested citation", width = 3)
+row <- write_section(wb, doc, row, "Suggested citation (MLA)", width = 3)
 row <- write_pairs(wb, doc, row, "", citation)
 
 # Sheet 2: Data Dictionary
