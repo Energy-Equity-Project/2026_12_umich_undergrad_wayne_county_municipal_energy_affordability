@@ -285,7 +285,7 @@ few modelled households. The groups under 50:
 The partner receives `dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` with four sheets:
 - **Documentation:** what the summary is, prepared by the Energy Equity Project with the build date, and the contact
   (data@energyequityproject.org, https://energyequityproject.org/). It also holds the Wayne County key figures, the data
-  sources with citations and links, the methods (§1–2 in plain language), the caveats and a suggested citation.
+  sources with citations and links, the methods (§1–2 in plain language), the caveats, and suggested citations for the workbook and for this public GitHub repository.
 - **Data Dictionary:** every column on the two data sheets, with its description and units.
 - **Municipal Summary:** §2.2, one row per municipality.
 - **Municipal by FPL:** §2.3, one row per municipality × FPL band.

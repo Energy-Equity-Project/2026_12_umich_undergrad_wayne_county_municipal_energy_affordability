@@ -182,5 +182,12 @@ Energy Equity Project. Email: data@energyequityproject.org. Website: https://ene
 
 ## Suggested citation (MLA)
 
+This workbook:
+
 *Energy Affordability in Wayne County, MI Municipalities*. Energy Equity Project, 4 Dec. 2026. Prepared for a
 University of Michigan undergraduate student.
+
+The code that builds it:
+
+Energy Equity Project. *2026_12_umich_undergrad_wayne_county_municipal_energy_affordability*. GitHub, 4 Dec. 2026,
+github.com/Energy-Equity-Project/2026_12_umich_undergrad_wayne_county_municipal_energy_affordability.

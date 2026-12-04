@@ -26,6 +26,8 @@ output_dir <- paths$OUTPUT_DIR
 run_date <- Sys.Date()
 
 workbook_title <- "Energy Affordability in Wayne County, MI Municipalities"
+repo_name <- "2026_12_umich_undergrad_wayne_county_municipal_energy_affordability"
+repo_url <- paste0("https://github.com/Energy-Equity-Project/", repo_name)
 sheet_names <- c("Documentation", "Data Dictionary", "Municipal Summary", "Municipal by FPL")
 small_group_threshold <- 50
 
@@ -315,6 +317,11 @@ citation <- paste0(
   ". Prepared for a University of Michigan undergraduate student."
 )
 
+# The public GitHub repository holding the code that builds this workbook (MLA: author, title, platform, date, URL)
+citation_code <- paste0(
+  "Energy Equity Project. ", repo_name, ". GitHub, ", date_mla, ", ", str_remove(repo_url, "^https://"), "."
+)
+
 # ---- Build workbook -----------------------------------------------------------------------
 
 wb <- createWorkbook(creator = "Energy Equity Project", title = workbook_title)
@@ -361,7 +368,8 @@ row <- write_section(wb, doc, row, "Caveats", width = 3)
 row <- write_pairs(wb, doc, row, paste0(seq_along(caveats), "."), caveats)
 
 row <- write_section(wb, doc, row, "Suggested citation (MLA)", width = 3)
-row <- write_pairs(wb, doc, row, "", citation)
+write_link(wb, doc, row + 1, 3, repo_url, "Link")
+row <- write_pairs(wb, doc, row, c("This workbook", "Code (GitHub)"), c(citation, citation_code))
 
 # Sheet 2: Data Dictionary
 write_data_sheet(
