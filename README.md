@@ -24,64 +24,68 @@ Metrics requested, per municipality:
 
 ## Data sources
 
-| Dataset | Path | Version / vintage | Notes |
-|---|---|---|---|
-| DOE LEAD 2022, FPL cohorts | `../../Cleaned_Data/doe/lead/census_tract-lead-2022-national.parquet` | 2022 (ACS 2018–2022), 2020 tracts | 583 Wayne tracts |
-| DOE LEAD 2022, tract rollup | `../../Cleaned_Data/doe/lead/census_tract-lead-2022-energy-burden.parquet` | 2022 | Coverage check |
-| Geocorr 2022 tract → place × county subdivision | `../../Data/us_census/geo/crosswalks/geocorr2022_mi_tract20_place20_cousub_hus20.csv` | 2020 Census housing units; downloaded 2026-12-03 | Crosswalk weights |
-| TIGER/Line places, MI | `../../Data/gis/census/tl_2020_26_place/` | 2020 | City boundaries |
-| TIGER/Line county subdivisions, MI | `../../Data/gis/census/tl_2020_26_cousub/` | 2020 | Municipality key, township boundaries |
-| HUD USPS TRACT-ZIP | `../../Data/hud/usps_crosswalk/TRACT-ZIP_032026.xlsx` | 2026 Q1 | Comparison only |
+| Dataset | Version / vintage | Used for |
+|---|---|---|
+| DOE LEAD Tool | 2024 release: 2022 data (ACS 2018–2022), 2020 tracts | Tract × FPL band households, income and energy costs (583 Wayne tracts); tract coverage check |
+| Geocorr 2022, tract → place × county subdivision | 2020 Census housing-unit weights | Crosswalk weights from tracts to municipalities |
+| TIGER/Line places and county subdivisions, MI | 2020 | Municipality key; city and township boundaries |
+| Cartographic boundary census tracts | 2022 release, 2020 tracts | Identifying Wayne County's tracts; visual check map |
+| HUD USPS TRACT-ZIP crosswalk | 2026 Q1 | Comparison with postal cities only |
+
+### Works cited
+
+- *Cartographic Boundary Files: Census Tracts, 1:500,000, 2022*. U.S. Census Bureau,
+  www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html.
+- *Geocorr 2022: Geographic Correspondence Engine*. Version 1.9, Missouri Census Data Center, 31 Aug. 2026,
+  mcdc.missouri.edu/applications/geocorr2022.html. Accessed 3 Dec. 2026.
+- *HUD USPS ZIP Code Crosswalk Files: TRACT-ZIP, 1st Quarter 2026*. U.S. Department of Housing and Urban
+  Development, Office of Policy Development and Research, www.huduser.gov/portal/datasets/usps_crosswalk.html.
+  Accessed 12 Aug. 2026.
+- *2020 TIGER/Line Shapefiles: Places and County Subdivisions, Michigan*. U.S. Census Bureau,
+  www2.census.gov/geo/tiger/TIGER2020/. Accessed 3 Dec. 2026.
+- U.S. Department of Energy. *Low-Income Energy Affordability Data (LEAD) Tool*. 2024 release, Open Energy Data
+  Initiative, data.openei.org/submissions/6219. Accessed 6 Aug. 2025.
 
 ## Method
 
 Census tracts are linked to Wayne County's 43 municipalities (34 cities and 9 townships, keyed by 2020
 county subdivision) with Geocorr 2022 weights: the share of each tract's 2020 housing units in each
-municipality. Tract values will be allocated with these weights and rates recomputed from the allocated sums.
-See `METHODOLOGY.md` §1.
+municipality. Tract values are allocated with these weights and rates recomputed from the allocated sums
+(methodology §1).
 
 Energy costs, income and burdens are first computed per tract × FPL band from the DOE LEAD cohorts: weighted
 means by valid units, then energy burden = 100 × (electric + gas + other fuel cost) / income and electric burden =
 100 × electric cost / income. Assuming every household in a tract × FPL group has the group's burden, a group above
 6% energy burden counts all its households as unaffordable, and likewise for electric burden above 4%
-(`METHODOLOGY.md` §2.1). Municipal figures join those groups to the crosswalk, multiply every unit count by the
+(methodology §2.1). Municipal figures join those groups to the crosswalk, multiply every unit count by the
 crosswalk weight before grouping, and recompute weighted means and burdens per municipality. The unaffordable
 household counts are shared out and summed the same way, and divided by households for the percentages (§2.2).
 The same weighted means and burdens are also given per municipality × FPL band (§2.3).
 
 ## How to rebuild
 
-1. Copy `.Renviron.example` to `.Renviron`, fill in the paths, and open `2026_12_umich_undergrad_wayne_county_municipal_energy_affordability.Rproj`.
-2. Run `Rscript R/01_tract_municipality_crosswalk.R` from the repo root. It writes the crosswalk, the municipalities
-   table and the municipalities GeoPackage to `outputs/`, and two diagnostics to `temp/`.
-3. Run `Rscript R/02_tract_fpl_energy_burden.R`. It writes the tract × FPL energy burden table to `outputs/`
-   and needs R/01's crosswalk there.
-4. Run `Rscript R/03_municipal_energy_burden.R`. It writes the municipal and municipality × FPL energy burden tables to `outputs/` and
-   needs R/01's and R/02's outputs there.
-5. Run `Rscript R/04_build_deliverable.R`. It builds the final Excel workbook from R/02's and R/03's outputs.
+1. Fill in the project's environment file with the location of each data source above and of the output folder,
+   then open the R project. Run every script from the project's top folder.
+2. Run step 1, the tract-to-municipality crosswalk script. It writes the crosswalk, the municipalities table and
+   the municipal boundaries, plus two internal checks.
+3. Run step 2, the tract × FPL energy burden script. It needs step 1's crosswalk.
+4. Run step 3, the municipal energy burden script. It writes the municipal and municipality × FPL tables and needs
+   the outputs of steps 1 and 2.
+5. Run step 4, the workbook builder. It builds the final Excel workbook from the outputs of steps 2 and 3.
 
 ## Files created
 
-| File | Written by | Description |
+| Output | Step | Description |
 |---|---|---|
-| `outputs/dd-mm-yyyy-wayne-tract-municipality-crosswalk.csv` | `R/01` | One row per tract × municipality, with housing-unit weights |
-| `outputs/dd-mm-yyyy-wayne-municipalities.csv` | `R/01` | One row per municipality (43) |
-| `outputs/dd-mm-yyyy-wayne-municipalities.gpkg` | `R/01` | Municipal polygons for mapping |
-| `outputs/dd-mm-yyyy-wayne-tract-fpl-energy-burden.csv` | `R/02` | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
-| `outputs/dd-mm-yyyy-wayne-municipal-energy-burden.csv` | `R/03` | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households, and counts and % of households above 6% energy / 4% electric burden |
-| `outputs/dd-mm-yyyy-wayne-county-municipal-energy-affordability.xlsx` | `R/04` | Final deliverable: Documentation, Data Dictionary, Municipal Summary and Municipal by FPL sheets |
-| `outputs/dd-mm-yyyy-wayne-municipal-fpl-energy-burden.csv` | `R/03` | One row per municipality × FPL band (215): energy and electric burden, households, income, utility costs by fuel |
-| `temp/hud_postal_city_vs_municipality.csv` | `R/01` | Diagnostic: HUD postal city vs municipality per tract |
-| `temp/wayne_municipalities_over_tracts.png` | `R/01` | Visual check map |
-
-## Deliveries
-
-| Delivery | Sent to | Notes |
-|---|---|---|
-| — | — | Not yet delivered |
-
-Archived at `s3://eep-data-requests/2026_12_umich_undergrad_wayne_county_municipal_energy_affordability/`. Get a new download link with
-`../eep_data_request_tools/scripts/deliver.sh --relink 2026_12_umich_undergrad_wayne_county_municipal_energy_affordability/[delivery]`.
+| Tract-to-municipality crosswalk (CSV) | 1 | One row per tract × municipality, with housing-unit weights |
+| Municipalities table (CSV) | 1 | One row per municipality (43) |
+| Municipal boundaries (GeoPackage) | 1 | Municipal polygons for mapping |
+| Postal city comparison (CSV) | 1 | Internal check, not delivered: HUD postal city vs municipality per tract |
+| Check map (PNG) | 1 | Internal check, not delivered: municipal boundaries over tracts |
+| Tract × FPL energy burden (CSV) | 2 | One row per tract × FPL band: costs, income, energy and electric burden, unaffordable household counts |
+| Municipal energy burden (CSV) | 3 | One row per municipality (43): energy and electric burden, utility costs by fuel, income, households, and counts and % of households above 6% energy / 4% electric burden |
+| Municipality × FPL energy burden (CSV) | 3 | One row per municipality × FPL band (215): energy and electric burden, households, income, utility costs by fuel |
+| Energy affordability workbook (Excel) | 4 | Final deliverable: Documentation, Data Dictionary, Municipal Summary and Municipal by FPL sheets |
 
 ## Caveats
 
