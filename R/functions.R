@@ -96,8 +96,7 @@ summarize_allocated_burden <- function(grouped_rows) {
 }
 
 # ---- Workbook helpers (openxlsx) ----------------------------------------------------------
-# Adapted from Internal/eep_energy_data_books/R/00_workbook_helpers.R. Numbers are written as
-# numbers and formatted by Excel, never pre-rounded or written as text.
+# Numbers are written as numbers and formatted by Excel, never pre-rounded or written as text.
 
 WB_STYLES <- list(
   title = openxlsx::createStyle(fontSize = 16, textDecoration = "bold"),

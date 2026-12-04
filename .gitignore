@@ -20,7 +20,7 @@ data/*
 *.parquet
 *.zip
 
-# GIS layers are generated into outputs/ or read from the shared Data/ folder
+# GIS layers are generated into outputs/ or read from outside the repo
 *.gpkg
 *.shp
 *.shx

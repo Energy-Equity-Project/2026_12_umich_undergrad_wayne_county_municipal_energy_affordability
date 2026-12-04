@@ -27,8 +27,7 @@ piece. `R/01` sums the pieces to tract × county subdivision. The weight for tra
 $$w_{t,m} = \frac{\text{HU}_{t \cap m}}{\text{HU}_t}$$
 
 This is the share of the tract's housing units that lie in the municipality. It plays the role that HUD TRACT-ZIP
-`res_ratio` played in `External/rate_cases/u22070-consumers-electric-rate-case/R/04` (METHODOLOGY § 6), with two
-differences. It lands on municipalities rather than postal cities, and it counts housing units rather than USPS
+`res_ratio` plays when tracts are allocated to postal cities, with two differences. It lands on municipalities rather than postal cities, and it counts housing units rather than USPS
 residential addresses. `R/01` recomputes $w$ from `hus20` instead of using Geocorr's 4-decimal `afact`, so
 weights sum to exactly 1 per tract.
 
